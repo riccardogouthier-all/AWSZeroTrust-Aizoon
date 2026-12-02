@@ -1,6 +1,6 @@
 # Progressi progetto — Laboratorio AWS 4.0
 
-**Perimetro:** versione 4.0 (`AWS ACA/Agosta/v4.0`) e contributi Cyber integrati (`Cyber CYS/Defence/Finocchielli`) · **Stato al:** 27 novembre 2026 · **Redatto da:** coordinamento progetto
+**Perimetro:** versione 4.0 (`AWS ACA/Agosta/v4.0`) e contributi Cyber integrati (`Cyber CYS/Defence/Finocchielli`) · **Stato al:** 2 dicembre 2026 · **Redatto da:** coordinamento progetto
 
 ## 1. Sintesi
 
@@ -65,6 +65,7 @@ Provati 80 marker innocui a due richieste al secondo sul SIEM di prova. Ricevuti
 | 25 nov | Riassunto dell'archivio storico `old` (piano iniziale, Learner Lab 2.0, tentativo 2, v3) in `riassunto-documentazione-old.md` | Fatto; l'archivio `old` è stato poi rimosso dal repository (commit `7caee78`), il riassunto ne conserva la sintesi |
 | 25 nov | Guide di accesso Blue Team filtrate: `blue-verifica.md` e `guida-accesso-cyber.md` con segnaposto al posto di password, utenti, account, IP, ID istanze e impronta; i valori stanno in file `.txt` locali esclusi da Git (commit `7caee78`) | Fatto; le procedure sono pubblicabili, le variabili restano private |
 | 25 nov | `ACCESSO_BLUE_TEAM_v3.1.md` filtrato come le altre guide: account, ID di WAF e SIEM, utenti, prefisso risorse e nome del referente sostituiti da segnaposto; valori in `variabili.txt` accanto al file, escluso da un nuovo `.gitignore` | Fatto; modifica non ancora committata |
+| 2 dic | Revisione del codice AWS 4.0 e del workflow: dieci problemi in [Bug e criticità AWS 4.0](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/BUG_AWS_4.0.md) (workflow su v3.1, Checkov non bloccante, `BoolIfExists` sul documento SSM, ruolo `BlueDefence` non assumibile, budget a 20 USD nel Terraform) | Registrato; nessuna correzione applicata |
 
 Finestre di archiviazione grezza richiuse (`logall_json=no`), tunnel di collaudo chiusi, nessuna chiave API permanente per Blue.
 
@@ -81,6 +82,7 @@ Il filtro egress del container WEB è stato verificato su una EC2 temporanea. HT
 | Rivedere i finding al cambio account. La scansione completa 4.0 è in [Revisione Checkov](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/CHECKOV.md). | Cloud |
 | Ripetere la misura SIEM durante una lezione se cresce il carico rispetto alla prova da due richieste al secondo. | Cloud |
 | GitHub Actions con approvazione sospeso fino alla disponibilità del repository | Cloud |
+| Correggere i bug della revisione 4.0, a partire da workflow, Checkov e policy SSM Blue ([elenco](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/BUG_AWS_4.0.md)) | Cloud |
 | Budget 35 USD superato al riavvio del 25/11 con stop già eseguito: verificare consumo e decidere soglia o azione di stop | Cloud |
 | Piano FREE con scadenza rilevata il 28/11/2026; budget AWS ritardato | Cloud |
 | Retention archivi e indici; enrollment agenti protetto solo dai security group | Cloud + Blue |
