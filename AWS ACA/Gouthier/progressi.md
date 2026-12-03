@@ -1,6 +1,6 @@
 # Progressi progetto — Laboratorio AWS 4.0
 
-**Perimetro:** versione 4.0 (`AWS ACA/Agosta/v4.0`) e contributi Cyber integrati (`Cyber CYS/Defence/Finocchielli`) · **Stato al:** 27 novembre 2026 · **Redatto da:** coordinamento progetto
+**Perimetro:** versione 4.0 (`AWS ACA/Agosta/v4.0`) e contributi Cyber integrati (`Cyber CYS/Defence/Finocchielli`) · **Stato al:** 30 novembre 2026 · **Redatto da:** coordinamento progetto
 
 ## 1. Sintesi
 
@@ -15,11 +15,13 @@ Il laboratorio Free 3.1 è in servizio sull'account personale con WAF in `Detect
 | Rete | us-east-1, una AZ, VPC 10.20/16; subnet pubblica 10.20.1/24 e privata 10.20.2/24; IGW, NAT, endpoint S3 |
 | WAF | t3.small, 20 GiB, 10.20.1.10 + EIP; nginx/ModSecurity/CRS, HTTPS pubblico, `DetectionOnly`; container `aizoon-waf` |
 | WEB | t3.small, 20 GiB, 10.20.2.10; Juice Shop:3000 da digest Terraform; nessun IP pubblico |
-| SIEM | m7i-flex.large (2 vCPU/8 GiB/50 GiB), 10.20.2.11; Wazuh 4.14.10; nessun IP pubblico |
+| SIEM | m7i-flex.large (2 vCPU/8 GiB/50 GiB), 10.20.2.11; Wazuh 4.14.11 sulle nuove installazioni (4.14.10 sul lab Free in servizio); nessun IP pubblico |
 | Gestione | SSM, SSH chiuso, IMDSv2, EBS cifrati, ruoli EC2/Backup dedicati |
 | Telemetria | 14 allarmi, metriche memoria/disco/HTTPS, syslog CloudWatch, Flow Logs su S3, SNS→SQS |
-| Backup | Tre EC2, ogni sei ore, conservazione sette giorni |
-| Costi | Budget 35 USD/mese prima dei crediti. Al riavvio del 25 novembre la soglia era superata e l'azione di stop risultava già eseguita. |
+| Backup | Tre EC2, ogni sei ore (02:00, 08:00, 14:00, 20:00 UTC), conservazione sette giorni, RPO 12 ore, allarme `backup-jobs` |
+| Retention | 7 giorni per recovery point, log CloudWatch, Flow Logs e archivi ruotati Wazuh; 30 giorni per gli indici degli alert (ISM) |
+| State | Bucket S3 cifrato e versionato con lock nativo (`backend/`) |
+| Costi | Budget 35 USD/mese sul lab Free: al riavvio del 25 novembre la soglia era superata e lo stop già eseguito. Per il nuovo account stima di 150 USD/mese per le lezioni e 250 USD/mese 24/7 ([stima](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/STIMA_COSTI_AWS.md)). |
 
 Flussi: Internet→WAF:443; WAF→WEB:3000; WAF/WEB→SIEM:1514/1515; uscita 80/443. TLS con CA privata e SAN IP. Juice Shop è intenzionalmente vulnerabile: nessun dato reale.
 
@@ -64,7 +66,15 @@ Provati 80 marker innocui a due richieste al secondo sul SIEM di prova. Ricevuti
 | 25 nov | Commit `fd83348` "completa gli accessi Blue Team": modifiche a `lab.py`, `blue-team.tf`, `provision_wazuh_blue.py`, `verify_blue_access.py`, nuovo `patch_wazuh_readonly.sh`; aggiornati README v3.1, `DIFESA_LIVE.md` e `ACCESSO_BLUE_TEAM_v3.1.md` | Fatto; la modifica Terraform di `blue-team.tf` va applicata solo dopo plan revisionato |
 | 25 nov | Riassunto dell'archivio storico `old` (piano iniziale, Learner Lab 2.0, tentativo 2, v3) in `riassunto-documentazione-old.md` | Fatto; l'archivio `old` è stato poi rimosso dal repository (commit `7caee78`), il riassunto ne conserva la sintesi |
 | 25 nov | Guide di accesso Blue Team filtrate: `blue-verifica.md` e `guida-accesso-cyber.md` con segnaposto al posto di password, utenti, account, IP, ID istanze e impronta; i valori stanno in file `.txt` locali esclusi da Git (commit `7caee78`) | Fatto; le procedure sono pubblicabili, le variabili restano private |
-| 25 nov | `ACCESSO_BLUE_TEAM_v3.1.md` filtrato come le altre guide: account, ID di WAF e SIEM, utenti, prefisso risorse e nome del referente sostituiti da segnaposto; valori in `variabili.txt` accanto al file, escluso da un nuovo `.gitignore` | Fatto; modifica non ancora committata |
+| 25 nov | `ACCESSO_BLUE_TEAM_v3.1.md` filtrato come le altre guide: account, ID di WAF e SIEM, utenti, prefisso risorse e nome del referente sostituiti da segnaposto; valori in `variabili.txt` accanto al file, escluso da un nuovo `.gitignore` | Fatto (commit `6d39d79`) |
+| 27 nov | Backup a quattro slot al giorno, 7 giorni, RPO 12 ore; tre job manuali `COMPLETED` alle 18:12 CET, tre AMI e tre snapshot cifrati; `verify_recovery_points.py` e allarme `backup-jobs` | Verificato sul lab Free |
+| 27 nov | Restore dei tre nodi da backup in VPC isolata: HTTPS con CA, applicazione, servizi Wazuh e marker dal WAF ripristinato; risorse temporanee rimosse | Verificato |
+| 27 nov | State del lab Free migrato su S3 (70 risorse e output identici alla copia privata); ruoli EC2 con diniego alle letture Parameter Store | Fatto; GitHub Actions sospeso fino alla disponibilità del repository |
+| 27 nov | Bootstrap Ansible su tre EC2 nuove con Wazuh 4.14.11; adattatore Cyber; browser Blue Team in sola lettura; filtro egress del container WEB (bridge dedicato) provato su EC2 temporanea, seconda esecuzione a zero modifiche | Verificato; da ripetere nel nuovo account |
+| 27 nov | SIEM 2 vCPU/8 GiB a 2 marker al secondo: 80/80 ricevuti, p95 1,58 s, RAM disponibile circa 5 GiB, disco 40%, iowait massimo 3% | Dimensionamento mantenuto; `c7i-flex.xlarge` rifiutata dal piano Free |
+| 27 nov | Checkov 3.4.6 su tutto il repository: Terraform 808 pass / 85 finding, Ansible 34 / 15, workflow 60 / 0; solo la 4.0: Terraform 198 / 24, Ansible 4 / 6; zero segreti | Eseguito; finding in [CHECKOV.md](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/CHECKOV.md) |
+| 27 nov | Pubblicato il lab 4.0 (`AWS ACA/Agosta/v4.0`) con documentazione in `documentazione/attuale/`: DR e retention, state Terraform, controlli OPS/WEB3, stima costi, rapporto di rilascio (commit `d503886`, `9d71228`, `8451691`) | Fatto |
+| 30 nov | `.gitignore` aggiornati per i file delle variabili (commit `e1ee72b`); ricreati in locale i tre file di variabili del lab v3.1 | Fatto; per la 4.0 mancano ancora i valori del nuovo deploy |
 
 Finestre di archiviazione grezza richiuse (`logall_json=no`), tunnel di collaudo chiusi, nessuna chiave API permanente per Blue.
 
@@ -82,8 +92,10 @@ Il filtro egress del container WEB è stato verificato su una EC2 temporanea. HT
 | Ripetere la misura SIEM durante una lezione se cresce il carico rispetto alla prova da due richieste al secondo. | Cloud |
 | GitHub Actions con approvazione sospeso fino alla disponibilità del repository | Cloud |
 | Budget 35 USD superato al riavvio del 25/11 con stop già eseguito: verificare consumo e decidere soglia o azione di stop | Cloud |
-| Piano FREE con scadenza rilevata il 28/11/2026; budget AWS ritardato | Cloud |
-| Retention archivi e indici; enrollment agenti protetto solo dai security group | Cloud + Blue |
+| Piano FREE con scadenza rilevata il 28/11/2026, già trascorsa: verificare lo stato dell'account; budget AWS ritardato | Cloud |
+| Scadenza effettiva di indici e archivi (7 e 30 giorni) e prima esecuzione automatica del nuovo calendario di backup da osservare nel nuovo lab | Cloud |
+| Enrollment agenti protetto solo dai security group | Cloud + Blue |
+| Variabili delle guide 4.0 (`blue-verifica`, `guida-accesso-cyber`, `ACCESSO_BLUE_TEAM`) da compilare con i valori del nuovo deploy | Cloud |
 | Esiti applicativi delle sfide (WEB, IAM, UI, BUILD, OPS, WEB3) | Titolari indicati in `sfide.csv` |
 
 ## 5. Rischi e vincoli
@@ -102,7 +114,7 @@ Il filtro egress del container WEB è stato verificato su una EC2 temporanea. HT
 
 ### Team Cloud
 
-1. Decidere sul piano crediti (scadenza rilevata del piano FREE il 28/11) e sul budget da 35 USD, già superato al riavvio del 25/11.
+1. Verificare lo stato del piano FREE (scadenza rilevata il 28/11, trascorsa) e il budget da 35 USD, già superato al riavvio del 25/11; per il nuovo account adottare il budget di 150/250 USD/mese.
 2. Verificare nel nuovo account permessi, tipi EC2 disponibili e bootstrap da Terraform.
 3. Alla ripresa del collaudo GitHub Actions, configurare l'environment con approvazione indipendente e verificare OIDC.
 4. Controllare nel nuovo lab l'età dei recovery point e la scadenza degli indici Wazuh.
@@ -139,7 +151,7 @@ Stato attuale: una sola AZ, una sola istanza per ruolo, un solo NAT, backup con 
 | Alta | Cloud | Un NAT gateway per AZ con route table separate | Oggi se il NAT cade, WEB e SIEM perdono l'uscita. |
 | Media | Cloud | Auto Scaling group con minimo 1 per ruolo e AMI preconfezionate | Richiede bootstrap idempotente (già in Ansible). |
 | Media | Cloud + Blue | SIEM: secondo nodo (cluster Wazuh) o almeno snapshot dell'indexer su S3 con ripristino provato | Punto unico più critico per i log. |
-| Media | Cloud | Backup: retention di sette giorni e restore provato su tutti i nodi | Copia tra regioni o account da rivalutare se sarà necessario conservare evidenze. |
+| Media | Cloud | Backup: retention di sette giorni e restore provato su tutti i nodi | Restore provato il 27/11; copia tra regioni o account da rivalutare se sarà necessario conservare evidenze. |
 | Media | Cloud + Blue | Log Flow/CloudWatch/S3 con versioning, replica e lifecycle | Retention anche per archivi e indici Wazuh. |
 | Bassa | Cloud + Blue | Piano di continuità: RTO/RPO, runbook di failover, prova periodica | Definire cosa si accetta di perdere. |
 
@@ -151,7 +163,7 @@ Stato attuale: una sola AZ, una sola istanza per ruolo, un solo NAT, backup con 
 | Alta | Cloud | MFA su tutti gli utenti IAM, nessuna chiave permanente, restringere `AdministratorAccess` del titolare | MFA Blue già confermata. |
 | Alta | Blue | Enrollment agenti Wazuh con autenticazione e validazione del certificato del manager | Oggi solo security group. |
 | Alta | Cloud | Certificato TLS pubblico (ACM/Let's Encrypt) o CA privata distribuita ai client; chiudere i test con bypass TLS | SAN corretti, scadenze monitorate. |
-| Alta | Cloud | State Terraform su backend remoto (S3 cifrato, versioning, lock) | Evita perdita o state vuoto. |
+| Alta | Cloud | State Terraform su backend remoto (S3 cifrato, versioning, lock) | Fatto per il lab Free; da creare nel nuovo account (`backend/`). |
 | Media | Cloud | AWS WAF o Shield davanti all'ALB per DDoS e rate limiting | Oltre a ModSecurity. |
 | Media | Cloud + Blue | GuardDuty, CloudTrail multi-regione su bucket protetto, Config e Security Hub; allarmi su root, IAM e security group | Il SIEM oggi raccoglie solo log di host. |
 | Media | Cloud | Segreti in Secrets Manager/SSM Parameter Store con rotazione; KMS gestito dal cliente per EBS, S3 e log | Oggi chiave di default. |
@@ -159,5 +171,7 @@ Stato attuale: una sola AZ, una sola istanza per ruolo, un solo NAT, backup con 
 | Media | Cloud | Patching con SSM Patch Manager; pin Wazuh e immagini a digest | Installer 4.14 mutabile. |
 | Bassa | Cloud | VPC endpoint per SSM, S3 e CloudWatch; NACL e SG minimi | Meno superficie e meno costo NAT. |
 | Bassa | Cloud | Allarmi di costo e salute per ogni componente nuovo; SIEM a 4 vCPU/8 GiB | Raddoppiare i nodi raddoppia i costi: rivedere il budget da 35 USD. |
+
+Decisioni del [rapporto DR](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/DR_E_RETENTION.md): seconda AZ, ALB, nodi duplicati, NAT per AZ, ASG e SIEM in cluster sono rimandati finché non c'è un RTO concordato (il restore copre il guasto di un nodo); copie di backup tra regioni o account e replica dei log rimandate per il lab con dati ricreabili; TLS pubblico, AWS WAF gestito, Shield e servizi di audit avanzati da rivalutare se emergono requisiti.
 
 Il team Cloud realizza gli interventi infrastrutturali; il team Blue valida regole, agenti e SIEM; Red prova l'esito. Seconda AZ, secondo NAT, ALB e nodi doppi aumentano la spesa in modo sensibile: per il laboratorio basta il livello "Alta", il resto resta progetto di riferimento.
