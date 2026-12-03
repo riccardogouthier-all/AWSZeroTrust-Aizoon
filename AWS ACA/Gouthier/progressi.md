@@ -1,10 +1,10 @@
 # Progressi progetto — Laboratorio AWS 4.0
 
-**Perimetro:** versione 4.0 (`AWS ACA/Agosta/v4.0`) e contributi Cyber integrati (`Cyber CYS/Defence/Finocchielli`) · **Stato al:** 2 dicembre 2026 · **Redatto da:** coordinamento progetto
+**Perimetro:** versione 4.0 (`AWS ACA/Agosta/v4.0`) e contributi Cyber integrati (`Cyber CYS/Defence/Finocchielli`) · **Stato al:** 3 dicembre 2026 · **Redatto da:** coordinamento progetto
 
 ## 1. Sintesi
 
-Il laboratorio Free 3.1 è in servizio sull'account personale con WAF in `DetectionOnly`. La 4.0 raccoglie le modifiche preparate per il nuovo lab. Sono stati verificati backup e restore, bootstrap Ansible su tre EC2 nuove, TLS con CA del lab, accesso Wazuh in sola lettura e migrazione dello state su S3. Il nuovo account ripartirà da Terraform e Ansible con dati vuoti. Restano le verifiche nel nuovo account e le prove Cyber. GitHub Actions è sospeso fino alla disponibilità del repository.
+Il laboratorio Free 3.1 è in servizio sull'account personale con WAF in `DetectionOnly`. La 4.0 raccoglie le modifiche preparate per il nuovo lab. Sono stati verificati backup e restore, bootstrap Ansible su tre EC2 nuove, TLS con CA del lab, accesso Wazuh in sola lettura e migrazione dello state su S3. Il nuovo account ripartirà da Terraform e Ansible con dati vuoti. Restano le verifiche nel nuovo account e le prove Cyber. GitHub Actions è sospeso fino alla disponibilità del repository. La revisione del 2 dicembre ha registrato dieci bug e criticità del codice 4.0 (workflow, policy SSM Blue, budget, filtro egress), nessuno ancora corretto.
 
 [Documentazione 4.0](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/README.md) e [rapporto di rilascio](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/RILASCIO_4.0.md).
 
@@ -41,7 +41,7 @@ TLS verificato con la CA del lab, IP SAN corrispondente e scadenza del certifica
 
 State del lab Free migrato su S3 con cifratura, versioning e lock nativo. Le 70 risorse e tutti gli output coincidono con la copia privata pre-migrazione. Terraform ha assegnato una nuova lineage al backend. Il collaudo dell'approvazione GitHub è sospeso fino alla disponibilità del repository.
 
-Il ramo `codex/dr-lab` ha superato Terraform Validate e la scansione Checkov nel [run GitHub Actions](https://github.com/riccardogouthier-all/AWSZeroTrust-Aizoon/actions/runs/46036325347). In quel run è stata eseguita la validazione. Nel lab Free il profilo EC2 nega le letture di Parameter Store. Verificati diniego e comandi SSM su tutti e tre i nodi.
+Il ramo `codex/dr-lab` ha superato Terraform Validate e la scansione Checkov nel [run GitHub Actions](https://github.com/riccardogouthier-all/AWSZeroTrust-Aizoon/actions/runs/46036325347). La revisione del 2 dicembre rileva però che il workflow valida ancora la v3.1 e che Checkov non fa fallire il job sui finding (bug 1 e 2): l'esito del run non vale per la 4.0. Nel lab Free il profilo EC2 nega le letture di Parameter Store. Verificati diniego e comandi SSM su tutti e tre i nodi.
 
 L'installer ufficiale Wazuh 4.14 ora seleziona la 4.14.11. Il bootstrap richiede versione e SHA-256 revisionati. Sulle tre EC2 private nuove sono passati bootstrap, adattatore Cyber e verifica Ansible. Il test browser Blue Team su 4.14.11 ha aperto e ricaricato WEB senza richieste di scrittura sulle viste. La correzione è idempotente insieme alla configurazione della retention. Il SIEM in servizio resta sulla 4.14.10.
 
@@ -57,10 +57,10 @@ Provati 80 marker innocui a due richieste al secondo sul SIEM di prova. Ricevuti
 | 19 nov | Ansible integrato in v3.1: verifica via SSM sulle tre EC2 esistenti, play WEB `changed=0 failed=0`; Terraform `fmt`/`validate` passati | Fatto |
 | 19 nov | Checkov 3.4.6: Terraform 176 pass / 18 finding, Ansible 4 pass / 5 finding, Ansible Cyber 7 / 3 | Eseguito, finding da rivedere |
 | 19 nov | Accesso Blue Team: login AWS CLI con MFA confermato in CloudTrail; corretto il controllo IAM SSM e il tunnel Wazuh | Fatto; pagina Wazuh poi verificata il 25 nov con `blue-team` e `blue-verifica` |
-| 19 nov | Tre EC2 verificate operative, poi fermate; budget a 35 USD con stop automatico riarmato | Fatto |
-| 19 nov | Documentazione centralizzata (`attuale/`, `old/`) | Fatto |
+| 19 nov | Tre EC2 verificate operative, poi fermate; budget a 35 USD con stop automatico riarmato | Fatto sul lab; il Terraform 4.0 ha ancora `limit_amount` a 20 USD e un nuovo apply riporterebbe la soglia a 20 (bug 6, 2 dic) |
+| 19 nov | Documentazione centralizzata (`attuale/`, `old/`) | Fatto; il 25 nov `old/` è stato rimosso e la cartella rinominata `documentazione/` |
 | 25 nov | Riavvio WAF, WEB e SIEM | Tre EC2 `running` e online in SSM, homepage HTTPS 200 |
-| 25 nov | Un account operativo `blue-team` con MFA e profilo di verifica separato `blue-verifica` con gli stessi permessi | 58 verifiche di policy superate |
+| 25 nov | Un account operativo `blue-team` con MFA e profilo di verifica separato `blue-verifica` con gli stessi permessi | 58 verifiche di policy superate; la revisione del 2 dic rileva che il test accetta una sessione SSM senza chiave del documento (`BoolIfExists`, bug 3) e che il ruolo `BlueDefence` non è assumibile (bug 4) |
 | 25 nov | Bash predefinito nel documento SSM `BlueDefence` v2 | Avvio e log CloudWatch verificati su WAF e SIEM con l'account amministrativo, Backspace e Canc verificati sul WAF |
 | 25 nov | Wazuh 4.14.10, inizializzate 18 viste, impostato `checks.fields: false` e applicato `patch_wazuh_readonly.sh` | Apertura e refresh di WEB verificati con `blue-team` e `blue-verifica` in sola lettura |
 | 25 nov | Commit `fd83348` "completa gli accessi Blue Team": modifiche a `lab.py`, `blue-team.tf`, `provision_wazuh_blue.py`, `verify_blue_access.py`, nuovo `patch_wazuh_readonly.sh`; aggiornati README v3.1, `DIFESA_LIVE.md` e `ACCESSO_BLUE_TEAM_v3.1.md` | Fatto; la modifica Terraform di `blue-team.tf` va applicata solo dopo plan revisionato |
@@ -70,12 +70,11 @@ Provati 80 marker innocui a due richieste al secondo sul SIEM di prova. Ricevuti
 | 27 nov | Backup a quattro slot al giorno, 7 giorni, RPO 12 ore; tre job manuali `COMPLETED` alle 18:12 CET, tre AMI e tre snapshot cifrati; `verify_recovery_points.py` e allarme `backup-jobs` | Verificato sul lab Free |
 | 27 nov | Restore dei tre nodi da backup in VPC isolata: HTTPS con CA, applicazione, servizi Wazuh e marker dal WAF ripristinato; risorse temporanee rimosse | Verificato |
 | 27 nov | State del lab Free migrato su S3 (70 risorse e output identici alla copia privata); ruoli EC2 con diniego alle letture Parameter Store | Fatto; GitHub Actions sospeso fino alla disponibilità del repository |
-| 27 nov | Bootstrap Ansible su tre EC2 nuove con Wazuh 4.14.11; adattatore Cyber; browser Blue Team in sola lettura; filtro egress del container WEB (bridge dedicato) provato su EC2 temporanea, seconda esecuzione a zero modifiche | Verificato; da ripetere nel nuovo account |
+| 27 nov | Bootstrap Ansible su tre EC2 nuove con Wazuh 4.14.11; adattatore Cyber; browser Blue Team in sola lettura; filtro egress del container WEB (bridge dedicato) provato su EC2 temporanea, seconda esecuzione a zero modifiche | Verificato su EC2 nuove; da ripetere nel nuovo account. Il filtro egress non si applica se il container esiste già su un'altra rete (bug 7, 2 dic) |
 | 27 nov | SIEM 2 vCPU/8 GiB a 2 marker al secondo: 80/80 ricevuti, p95 1,58 s, RAM disponibile circa 5 GiB, disco 40%, iowait massimo 3% | Dimensionamento mantenuto; `c7i-flex.xlarge` rifiutata dal piano Free |
-| 27 nov | Checkov 3.4.6 su tutto il repository: Terraform 808 pass / 85 finding, Ansible 34 / 15, workflow 60 / 0; solo la 4.0: Terraform 198 / 24, Ansible 4 / 6; zero segreti | Eseguito; finding in [CHECKOV.md](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/CHECKOV.md) |
-| 27 nov | Pubblicato il lab 4.0 (`AWS ACA/Agosta/v4.0`) con documentazione in `documentazione/attuale/`: DR e retention, state Terraform, controlli OPS/WEB3, stima costi, rapporto di rilascio (commit `d503886`, `9d71228`, `8451691`) | Fatto |
+| 27 nov | Checkov 3.4.6 su tutto il repository: Terraform 808 pass / 85 finding, Ansible 34 / 15, workflow 60 / 0; solo la 4.0: Terraform 198 / 24, Ansible 4 / 6; zero segreti | Eseguito in locale; nel workflow GitHub Checkov non blocca sui finding (bug 2, 2 dic). Finding in [CHECKOV.md](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/CHECKOV.md) |
+| 27 nov | Pubblicato il lab 4.0 (`AWS ACA/Agosta/v4.0`) con documentazione in `documentazione/attuale/`: DR e retention, state Terraform, controlli OPS/WEB3, stima costi, rapporto di rilascio (commit `d503886`, `9d71228`, `8451691`) | Pubblicato; la revisione del 2 dic ha trovato dieci problemi nel codice 4.0 (riga seguente), nessuno ancora corretto |
 | 30 nov | `.gitignore` aggiornati per i file delle variabili (commit `e1ee72b`); ricreati in locale i tre file di variabili del lab v3.1 | Fatto; per la 4.0 mancano ancora i valori del nuovo deploy |
-| 25 nov | `ACCESSO_BLUE_TEAM_v3.1.md` filtrato come le altre guide: account, ID di WAF e SIEM, utenti, prefisso risorse e nome del referente sostituiti da segnaposto; valori in `variabili.txt` accanto al file, escluso da un nuovo `.gitignore` | Fatto; modifica non ancora committata |
 | 2 dic | Revisione del codice AWS 4.0 e del workflow: dieci problemi in [Bug e criticità AWS 4.0](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/BUG_AWS_4.0.md) (workflow su v3.1, Checkov non bloccante, `BoolIfExists` sul documento SSM, ruolo `BlueDefence` non assumibile, budget a 20 USD nel Terraform) | Registrato; nessuna correzione applicata |
 
 Finestre di archiviazione grezza richiuse (`logall_json=no`), tunnel di collaudo chiusi, nessuna chiave API permanente per Blue.
@@ -97,6 +96,7 @@ Il filtro egress del container WEB è stato verificato su una EC2 temporanea. HT
 | Budget 35 USD superato al riavvio del 25/11 con stop già eseguito: verificare consumo e decidere soglia o azione di stop | Cloud |
 | Piano FREE con scadenza rilevata il 28/11/2026, già trascorsa: verificare lo stato dell'account; budget AWS ritardato | Cloud |
 | Scadenza effettiva di indici e archivi (7 e 30 giorni) e prima esecuzione automatica del nuovo calendario di backup da osservare nel nuovo lab | Cloud |
+| Certificato server del lab in scadenza il 13 dicembre 2026 UTC, senza rinnovo automatico (30 giorni): rinnovarlo o prevedere il rinnovo | Cloud |
 | Enrollment agenti protetto solo dai security group | Cloud + Blue |
 | Variabili delle guide 4.0 (`blue-verifica`, `guida-accesso-cyber`, `ACCESSO_BLUE_TEAM`) da compilare con i valori del nuovo deploy | Cloud |
 | Esiti applicativi delle sfide (WEB, IAM, UI, BUILD, OPS, WEB3) | Titolari indicati in `sfide.csv` |
