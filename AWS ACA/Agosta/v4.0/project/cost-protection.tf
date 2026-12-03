@@ -2,7 +2,7 @@
 resource "aws_budgets_budget" "safety" {
   name         = "${var.project}-cost-budget"
   budget_type  = "COST"
-  limit_amount = "20.0"
+  limit_amount = tostring(var.budget_monthly_usd)
   limit_unit   = "USD"
   time_unit    = "MONTHLY"
 

@@ -16,7 +16,6 @@ version=$(apt-cache madison wazuh-agent | awk -v series="${WAZUH_SERIES}." -v ex
     }')
 test -n "$version"
 WAZUH_MANAGER="${SIEM_PRIVATE}" WAZUH_AGENT_NAME="${ROLE}" $APT install "wazuh-agent=$version"
-echo "$version" > /opt/aizoon/wazuh-agent-version
 
 # Raccolta log container; sul WAF anche access/error/audit ModSecurity.
 inputs='<localfile><log_format>json</log_format><location>/var/lib/docker/containers/*/*-json.log</location></localfile>'
@@ -25,7 +24,22 @@ if [ "$ROLE" = waf ]; then
   inputs="${inputs}<localfile><log_format>syslog</log_format><location>/opt/aizoon/logs/error.log</location></localfile>"
   inputs="${inputs}<localfile><log_format>json</log_format><location>/opt/aizoon/logs/modsec_audit.log</location></localfile>"
 fi
-sed -i "s#</ossec_config>#${inputs}</ossec_config>#" /var/ossec/etc/ossec.conf
+python3 - "$inputs" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path("/var/ossec/etc/ossec.conf")
+config = path.read_text(encoding="utf-8")
+marker = "<location>/var/lib/docker/containers/*/*-json.log</location>"
+if marker not in config:
+    end = "</ossec_config>"
+    if end not in config:
+        raise SystemExit("Missing ossec_config in Wazuh agent configuration")
+    path.write_text(config.replace(end, sys.argv[1] + end, 1), encoding="utf-8")
+PY
 
 systemctl enable wazuh-agent
 systemctl restart wazuh-agent
+systemctl is-active --quiet wazuh-agent
+echo "$version" > /opt/aizoon/wazuh-agent-version
+touch /opt/aizoon/wazuh-agent-configured

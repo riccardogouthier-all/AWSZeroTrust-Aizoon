@@ -14,4 +14,4 @@ terraform -chdir=project init "-backend-config=bucket=$bucket" "-backend-config=
 
 Per spostare uno stack esistente, fermare gli apply concorrenti, salvare una copia privata dello state e verificare che il bucket appartenga allo stesso account e che la chiave sia vuota. Usare `init -migrate-state` con gli stessi parametri. Confrontare risorse e output completi con la copia originaria e verificare la lineage del backend contro l'oggetto in S3. Lo state del vecchio account non va caricato sul nuovo laboratorio.
 
-Il collaudo del deploy GitHub Actions resta sospeso fino alla disponibilità del repository.
+Il workflow e il bootstrap OIDC sono descritti in [Deploy con GitHub Actions](GITHUB_ACTIONS.md).

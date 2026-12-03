@@ -1,6 +1,7 @@
 """Offline safety checks for the operator helpers; all AWS calls are mocked."""
 import ast
 import base64
+from datetime import datetime, timezone
 import contextlib
 import io
 import json
@@ -15,6 +16,7 @@ with patch("boto3.Session"):
     import ops
     import lab
     import configure
+    import verify_aws
 
 
 class ToolsTests(unittest.TestCase):
@@ -76,6 +78,62 @@ class ToolsTests(unittest.TestCase):
             for path in (root / "evidence").iterdir():
                 self.assertNotIn(credentials["aws_initial_password"], path.read_text())
                 self.assertNotIn(credentials["wazuh_password"], path.read_text())
+
+
+class AwsVerificationTests(unittest.TestCase):
+    def test_alarm_delivery_leaves_unrelated_messages_in_queue(self):
+        cw = MagicMock()
+        cw.describe_alarms.return_value = {"MetricAlarms": [{
+            "AlarmArn": "alarm", "StateValue": "OK",
+            "ActionsEnabled": True, "AlarmActions": ["topic"],
+        }]}
+        sqs = MagicMock()
+        sqs.change_message_visibility_batch.return_value = {"Successful": [], "Failed": []}
+        unrelated = {"ReceiptHandle": "real", "Body": "unrelated critical notification"}
+        own = {"ReceiptHandle": "test", "Body": json.dumps({
+            "TopicArn": "topic",
+            "Message": json.dumps({
+                "AlarmArn": "alarm", "NewStateValue": "ALARM",
+                "NewStateReason": "Controlled synthetic delivery test fixture",
+            }),
+        })}
+        sqs.receive_message.side_effect = [
+            {"Messages": [unrelated]}, {"Messages": [own]},
+        ]
+
+        with patch.object(verify_aws.uuid, "uuid4", return_value="fixture"):
+            result = verify_aws.verify_alarm_delivery(
+                cw, sqs, alarm_name="test", topic_arn="topic", queue_url="queue",
+            )
+
+        self.assertTrue(result["cpu_test_seen"])
+        sqs.delete_message.assert_called_once_with(QueueUrl="queue", ReceiptHandle="test")
+        sqs.change_message_visibility_batch.assert_called_once_with(
+            QueueUrl="queue", Entries=[{"Id": "0", "ReceiptHandle": "real", "VisibilityTimeout": 0}],
+        )
+        cw.set_alarm_state.assert_called_once()
+
+    def test_backup_reference_from_another_instance_is_replaced(self):
+        backup = MagicMock()
+        backup.start_backup_job.return_value = {"BackupJobId": "new"}
+        now = datetime.now(timezone.utc)
+        backup.describe_backup_job.return_value = {
+            "BackupJobId": "new", "State": "RUNNING", "CreationDate": now,
+            "ResourceArn": "current-instance", "BackupVaultName": "vault",
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            cache = Path(directory) / "backup-job.json"
+            cache.write_text(json.dumps({
+                "BackupJobId": "old", "ResourceArn": "old-instance", "BackupVaultName": "vault",
+            }))
+            for _ in range(2):
+                result = verify_aws.backup_job(
+                    backup, cache, resource_arn="current-instance", vault="vault", role_arn="role", now=now,
+                )
+                self.assertEqual(result["BackupJobId"], "new")
+            self.assertEqual(json.loads(cache.read_text())["ResourceArn"], "current-instance")
+        backup.start_backup_job.assert_called_once()
+        self.assertEqual(backup.describe_backup_job.call_count, 2)
 
 
 class PowerTests(unittest.TestCase):

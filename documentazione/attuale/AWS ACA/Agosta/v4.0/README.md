@@ -13,13 +13,13 @@ Terraform crea le risorse AWS. Cloud-init prepara il nodo e CloudWatch. Ansible 
 | Gestione | SSM; SSH chiuso; IMDSv2; EBS cifrati; ruoli EC2/Backup dedicati |
 | Telemetria | 14 allarmi, memoria/disco/HTTPS, syslog CloudWatch, Flow Logs S3, SNS→SQS |
 | Backup | Tre EC2, ogni sei ore, conservazione sette giorni, obiettivo RPO 12 ore. [DR e retention](docs/DR_E_RETENTION.md) |
-| Costi | AWS Budgets con azione di stop EC2. Budget del progetto in [stima AWS](docs/STIMA_COSTI_AWS.md) |
+| Costi | AWS Budgets con stop EC2 e soglia predefinita di 35 USD prima dei crediti. Budget del progetto in [stima AWS](docs/STIMA_COSTI_AWS.md) |
 
 Flussi SG: Internet→WAF:443; WAF→WEB:3000; WAF/WEB→SIEM:1514/1515; uscita 80/443. TLS con CA privata e SAN IP. Juice Shop è intenzionalmente vulnerabile: nessun dato reale.
 
 ## Deploy
 
-Prerequisiti: Terraform 1.13.5 o compatibile, AWS CLI/plugin SSM, Python ≥3.12, profilo privato con permessi IAM/Cloud. OpenSSL locale o Ubuntu/WSL per i login. Variante non compatibile con i soli permessi ridotti del Learner Lab.
+Prerequisiti: Terraform 1.13.5 o compatibile, AWS CLI/plugin SSM, Python ≥3.12, profilo privato con permessi IAM/Cloud. OpenSSL locale o Ubuntu/WSL per i login. Nei progetti AWS Settings che bloccano gruppi e login IAM usare `enable_blue_team=false` e rimandare il provisioning Blue Team.
 
 Creare prima il [backend S3](docs/STATE_TERRAFORM.md). Eseguire i comandi PowerShell dalla [cartella del codice 4.0](../../../../../AWS%20ACA/Agosta/v4.0/), con `$bucket` ottenuto dal backend.
 
@@ -39,7 +39,7 @@ python lab.py outputs
 python ops.py nodes
 ```
 
-Parametri: region/project, nomi ruoli, tester_ipv4_cidrs. `0.0.0.0/0` pubblica solo il WAF. Un’installazione per account per i nomi IAM fissi. Per lo stack già distribuito conservare lo state privato e impostare `configure_with_ansible=false` prima di un eventuale plan. Abilitare il nuovo bootstrap sullo state esistente cambierebbe lo user data e pianificherebbe la sostituzione delle EC2.
+Parametri: `region`, `project`, `tester_ipv4_cidrs` e `budget_monthly_usd` (35 USD predefiniti). In GitHub Actions la soglia si imposta con `BUDGET_MONTHLY_USD`. `0.0.0.0/0` pubblica solo il WAF. Una sola installazione per account per i nomi IAM fissi. Per uno stack esistente conservare lo state e mantenere il valore già in uso per `configure_with_ansible`. Verificare sempre il piano, perché lo user data aggiornato può sostituire le EC2. La rimozione dei ruoli obsoleti va revisionata manualmente. Il workflow rifiuta i piani con eliminazioni.
 
 Attendere i tre nodi SSM Online. Per un nuovo deploy verificare versione e SHA-256 dell’installer ufficiale Wazuh. Il profilo parte dalla 4.14.11. Per mantenere una installazione esistente in 4.14.10, indicare `--wazuh-version 4.14.10`.
 
@@ -83,7 +83,7 @@ python browser_tests.py
 python waf_tests.py
 ```
 
-Primi tre comandi offline. verify_aws crea utente QA, forza un allarme sintetico e avvia un backup se assente; waf_tests cambia temporaneamente la modalità e ripristina DetectionOnly. test_blue_dashboard richiede credenziali private e tunnel locale 8445. Non eseguire i controlli con effetti durante una prova Red non concordata.
+Primi tre comandi offline. verify_aws crea utente QA, forza un allarme sintetico e avvia un backup se manca un job recente dello stesso WEB e vault; waf_tests cambia temporaneamente la modalità e ripristina DetectionOnly. test_blue_dashboard richiede credenziali private e tunnel locale 8445. Non eseguire i controlli con effetti durante una prova Red non concordata.
 
 ## Operazioni
 
@@ -93,10 +93,13 @@ Primi tre comandi offline. verify_aws crea utente QA, forza un allarme sintetico
 | Start/stop EC2 | [Switch](docs/ACCENSIONE_SPEGNIMENTO.md) |
 | Enforcement, regole, archivi | [Difesa live](docs/DIFESA_LIVE.md) |
 | Stato del rilascio e collaudi | [Rapporto 4.0](docs/RILASCIO_4.0.md) |
+| GitHub Actions | [Deploy approvato](docs/GITHUB_ACTIONS.md) |
 | Budget per AWS | [Stima dei costi](docs/STIMA_COSTI_AWS.md) |
 | Configurazioni del team Cyber | [Riuso, adattamenti e limiti](docs/RIUSO_CYBER.md) |
 
 ## Vincoli
+
+Il bucket Flow Logs è versionato e richiede lo svuotamento esplicito prima della dismissione. Le versioni non correnti scadono dopo un giorno. La CA e il certificato WAF durano 30 giorni. Programmare la rotazione della CA e la distribuzione ai client prima della scadenza.
 
 State nel backend S3 privato, runtime in `evidence/` e segreti in `private/` sono esclusi da Git. L'installer Wazuh serie 4.14 è mutabile. L'adattatore e la correzione della dashboard supportano 4.14.10 e 4.14.11. Docker a digest e provider nel lockfile. Modifiche a user_data possono sostituire le VM. Le modifiche live vanno riportate nel codice.
 

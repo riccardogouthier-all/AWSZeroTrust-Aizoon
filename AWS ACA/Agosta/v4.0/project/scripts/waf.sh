@@ -22,9 +22,13 @@ if [ ! -s /opt/aizoon/tls/server.crt ]; then
     printf 'subjectAltName=IP:%s\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\n' "${WAF_PUBLIC}" > server.ext
     openssl x509 -req -in server.csr -CA lab-ca.crt -CAkey lab-ca.key -CAcreateserial \
       -out server.crt -days 30 -sha256 -extfile server.ext
-    chmod 644 server.crt server.key lab-ca.crt
+    chmod 644 server.crt lab-ca.crt
   )
 fi
+
+# nginx UID 101 reads the bind-mounted key.
+chown 101:101 /opt/aizoon/tls/server.key
+chmod 600 /opt/aizoon/tls/server.key
 
 cat > /opt/aizoon/waf.env <<EOF
 BACKEND=http://${WEB_PRIVATE}:3000

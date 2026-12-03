@@ -14,14 +14,20 @@ resource "terraform_data" "logs_bucket" {
 
   provisioner "local-exec" {
     when    = destroy
-    command = "aws s3 rb s3://${self.input.bucket} --force --region ${self.input.region}"
+    command = "aws s3 rb s3://${self.input.bucket} --region ${self.input.region}"
   }
 }
 
 resource "aws_s3_bucket" "logs" {
   count         = var.logs_bucket_via_cli ? 0 : 1
   bucket        = local.logs_bucket
-  force_destroy = true
+  force_destroy = false
+}
+
+resource "aws_s3_bucket_versioning" "logs" {
+  bucket = local.logs_bucket
+  versioning_configuration { status = "Enabled" }
+  depends_on = [terraform_data.logs_bucket, aws_s3_bucket.logs]
 }
 
 resource "aws_s3_bucket_public_access_block" "logs" {
@@ -91,9 +97,16 @@ resource "aws_s3_bucket_lifecycle_configuration" "logs" {
     status = "Enabled"
     filter {}
     expiration { days = 7 }
+    noncurrent_version_expiration { noncurrent_days = 1 }
     abort_incomplete_multipart_upload { days_after_initiation = 1 }
   }
-  depends_on = [terraform_data.logs_bucket, aws_s3_bucket.logs]
+  rule {
+    id     = "remove-expired-delete-markers"
+    status = "Enabled"
+    filter {}
+    expiration { expired_object_delete_marker = true }
+  }
+  depends_on = [aws_s3_bucket_versioning.logs]
 }
 
 resource "aws_flow_log" "lab" {

@@ -4,5 +4,6 @@
   "instance_profile": "aizoon-personal-ec2",
   "backup_role_name": "aizoon-personal-backup",
   "tester_ipv4_cidrs": ["0.0.0.0/0"],
+  "budget_monthly_usd": 35,
   "logs_bucket_via_cli": false
 }

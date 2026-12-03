@@ -68,3 +68,20 @@ variable "wazuh_series" {
   type        = string
   default     = "4.14"
 }
+
+variable "budget_monthly_usd" {
+  description = "Soglia mensile in USD prima dei crediti per lo stop automatico delle EC2."
+  type        = number
+  default     = 35
+
+  validation {
+    condition     = var.budget_monthly_usd > 0
+    error_message = "La soglia mensile deve essere maggiore di zero."
+  }
+}
+
+variable "enable_blue_team" {
+  description = "Crea gli utenti, il gruppo e la policy IAM del Blue Team."
+  type        = bool
+  default     = true
+}

@@ -2,17 +2,21 @@
 # ---- waf-health.sh: metrica HTTPSAvailable ogni minuto (solo WAF) ----
 cat > /opt/aizoon/https-health.py <<'EOF'
 import os
-import ssl
-import urllib.request
+import subprocess
 
 import boto3
 
 available = 0
 try:
-    context = ssl.create_default_context(cafile='/opt/aizoon/tls/lab-ca.crt')
-    with urllib.request.urlopen('https://' + os.environ['WAF_PUBLIC'] + '/', context=context, timeout=10) as response:
-        available = int(response.status == 200 and b'Juice Shop' in response.read(4096))
-except Exception as error:
+    ip = os.environ['WAF_PUBLIC']
+    body = subprocess.check_output([
+        'curl', '--fail', '--silent', '--show-error', '--max-time', '10',
+        '--noproxy', '*', '--cacert', '/opt/aizoon/tls/lab-ca.crt',
+        '--connect-to', f'{ip}:443:127.0.0.1:443', f'https://{ip}/',
+        '--write-out', '%{http_code}',
+    ])
+    available = int(body.endswith(b'200') and b'Juice Shop' in body[:-3])
+except (OSError, subprocess.CalledProcessError) as error:
     print(type(error).__name__)
 boto3.client('cloudwatch', region_name=os.environ['REGION']).put_metric_data(
     Namespace='AizoonLab', MetricData=[{
@@ -52,3 +56,4 @@ EOF
 
 systemctl daemon-reload
 systemctl enable --now aizoon-health.timer
+touch /opt/aizoon/health-loopback-v1

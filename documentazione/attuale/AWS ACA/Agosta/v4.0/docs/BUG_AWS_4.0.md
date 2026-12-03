@@ -2,6 +2,21 @@
 
 Revisione del codice AWS 4.0 (`AWS ACA/Agosta/v4.0`) e del workflow GitHub Actions, eseguita il 2 dicembre 2026. Revisione statica: nessuna modifica applicata e nessun test eseguito su AWS. I percorsi sono relativi alla radice del repository.
 
+
+## Esito delle correzioni
+
+| # | Esito |
+|---|---|
+| 1–2 | Workflow puntato alla 4.0. Checkov scansiona tutto il repository e blocca i finding nuovi, gli errori di parsing e i segreti. La baseline registra i finding esistenti per percorso, risorsa e ID. |
+| 3–4 | Accesso SSM vincolato alla verifica del documento. Rimosso il ruolo IAM obsoleto; il gruppo usa i due documenti SSM, incluso `BlueDefence`. |
+| 5–6 | Monitor WAF su loopback con validazione della CA e del SAN pubblico. Soglia Budget configurabile, predefinita a 35 USD. |
+| 7 | Il deploy segnala il WEB su rete legacy. L'agente Wazuh può riprendere una configurazione interrotta e marca il completamento dopo il controllo del servizio. |
+| 8 | Il test SQS elimina solo il messaggio sintetico. La cache Backup verifica vault, istanza e freschezza del job. |
+| 9 | Profili IAM separati. Syslog limitato al prefisso del nodo, sessioni Blue limitate a WAF e SIEM, metriche nel namespace del progetto. CloudWatch IAM non restringe le dimensioni delle metriche. |
+| 10 | Versioning Flow Logs, rimozione forzata disattivata e chiave WAF 0600 per l'utente nginx. CMK, restrizioni egress degli host e rinnovo CA restano interventi di hardening. Il filtro del container WEB è separato dall'egress degli host. |
+
+Su stack già distribuiti revisionare il piano prima dell'apply. Lo user data cambia e il workflow respinge le eliminazioni, incluse la rimozione del ruolo BlueDefence obsoleto e le sostituzioni delle EC2.
+
 ## Sintesi
 
 | # | Priorità | Area | Problema |
