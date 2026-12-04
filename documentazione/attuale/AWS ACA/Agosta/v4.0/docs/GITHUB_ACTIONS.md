@@ -20,7 +20,7 @@ terraform -chdir=backend output -raw bucket
 terraform -chdir=backend output -raw github_deploy_role_arn
 ```
 
-Per un provider GitHub già registrato, aggiungere `-var=github_oidc_provider_exists=true` al piano iniziale. Il ruolo `aizoon-github-deploy` ha trust su audience `sts.amazonaws.com` e subject immutabile del repository e dell'environment `aws-lab`. Il bootstrap concede l'accesso alla sola chiave dello state e al relativo lock. Per pianificare e distribuire il lab, un operatore AWS deve fornire gli ARN delle policy di deployment revisionate nello stesso account tramite `github_deploy_policy_arns`. Generare la bozza da un piano locale con `terraform show -json` e `uvx iam-policy-autopilot@latest generate-policies plan.json --region eu-north-1 --pretty`. Revisionare le azioni IAM, i ruoli passabili, le risorse e i permessi SSM prima di collegarla.
+Per un provider GitHub già registrato, aggiungere `-var=github_oidc_provider_exists=true` al piano iniziale. Il ruolo `aizoon-github-deploy` ha trust su audience `sts.amazonaws.com` e subject immutabile del repository e dell'environment `aws-lab`. Il bootstrap concede accesso allo state e al lock e i permessi di lettura per pianificare la prima installazione con il solo bucket Flow Logs già presente. Per distribuire il lab, un operatore AWS deve fornire gli ARN delle policy di deployment revisionate nello stesso account tramite `github_deploy_policy_arns`. Generare la bozza da un piano locale con `terraform show -json` e `uvx iam-policy-autopilot@latest generate-policies plan.json --region eu-north-1 --pretty`. Revisionare le azioni IAM, i ruoli passabili, le risorse e i permessi SSM prima di collegarla.
 
 ## 3. Variabili dell'environment
 
@@ -30,7 +30,7 @@ Per un provider GitHub già registrato, aggiungere `-var=github_oidc_provider_ex
 | `AWS_REGION` | `eu-north-1` per il progetto attuale |
 | `TF_BACKEND_BUCKET` | Output `bucket` del bootstrap |
 | `AWS_DEPLOY_ROLE_ARN` | Output `github_deploy_role_arn` |
-| `TESTER_IPV4_CIDRS` | Array JSON con i CIDR IPv4 autorizzati al WAF |
+| `TESTER_IPV4_CIDRS` | Array JSON con i CIDR IPv4 autorizzati al WAF. `["192.0.2.1/32"]` è il valore di prova per il solo plan. |
 | `CONFIGURE_WITH_ANSIBLE` | `true` per una nuova installazione |
 | `ENABLE_BLUE_TEAM` | `false` per il progetto attuale, la SCP blocca i gruppi IAM |
 | `WAZUH_VERSION` | `4.14.11` |

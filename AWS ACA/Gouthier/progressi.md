@@ -1,12 +1,14 @@
 # Progressi progetto — Laboratorio AWS 4.0
 
-**Perimetro:** versione 4.0 (`AWS ACA/Agosta/v4.0`) e contributi Cyber integrati (`Cyber CYS/Defence/Finocchielli`) · **Stato al:** 3 dicembre 2026 · **Redatto da:** coordinamento progetto
+**Perimetro:** versione 4.0 (`AWS ACA/Agosta/v4.0`) e contributi Cyber integrati (`Cyber CYS/Defence/Finocchielli`) · **Stato al:** 4 dicembre 2026 · **Redatto da:** coordinamento progetto
 
 ## 1. Sintesi
 
 Il laboratorio Free 3.1 è in servizio sull'account personale con WAF in `DetectionOnly`. La 4.0 raccoglie le modifiche preparate per il nuovo lab. Sono stati verificati backup e restore, bootstrap Ansible su tre EC2 nuove, TLS con CA del lab, accesso Wazuh in sola lettura e migrazione dello state su S3. Il nuovo account ripartirà da Terraform e Ansible con dati vuoti. Restano le verifiche nel nuovo account e le prove Cyber. GitHub Actions 4.0 è in preparazione con plan e deploy manuali, ambiente protetto e ruolo AWS OIDC. Il nuovo progetto AWS consente le API EC2 e SSM in Stockholm, `eu-north-1`. La creazione dei gruppi IAM è bloccata dalla SCP. Il workflow può avviare il lab con Blue Team rinviato. Le correzioni alla revisione del 2 dicembre sono descritte in [BUG_AWS_4.0.md](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/BUG_AWS_4.0.md).
 
 [Documentazione 4.0](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/README.md) e [rapporto di rilascio](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/RILASCIO_4.0.md).
+
+Il 4 dicembre sono stati verificati i vincoli GitHub di `aws-lab` e creati in `eu-north-1` il bucket di state e il ruolo OIDC `aizoon-github-deploy`. Il ruolo ha la policy `terraform-state-only` e i permessi di lettura per il primo `plan`. La bozza di policy di deploy resta senza allegato. Il bucket Flow Logs è privato, versionato e predisposto per la retention di sette giorni. La VPC e la consegna dei Flow Logs restano al deploy del lab.
 
 ## 2. Architettura
 

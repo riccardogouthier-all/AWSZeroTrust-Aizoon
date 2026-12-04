@@ -85,6 +85,40 @@ resource "aws_iam_role_policy" "github_state" {
   })
 }
 
+resource "aws_iam_role_policy" "github_plan" {
+  count = var.enable_github_actions ? 1 : 0
+  name  = "terraform-plan-read"
+  role  = aws_iam_role.github_deploy[0].name
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = "ec2:DescribeAvailabilityZones"
+        Resource = "*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = "ssm:GetParameter"
+        Resource = "arn:aws:ssm:${var.region}::parameter/aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id"
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:ListBucket", "s3:GetAccelerateConfiguration", "s3:GetBucketAcl",
+          "s3:GetBucketCORS", "s3:GetBucketLocation", "s3:GetBucketLogging",
+          "s3:GetBucketObjectLockConfiguration", "s3:GetBucketOwnershipControls",
+          "s3:GetBucketPolicy", "s3:GetBucketPolicyStatus", "s3:GetBucketPublicAccessBlock",
+          "s3:GetBucketRequestPayment", "s3:GetBucketTagging", "s3:GetBucketVersioning",
+          "s3:GetBucketWebsite", "s3:GetEncryptionConfiguration", "s3:GetLifecycleConfiguration",
+          "s3:GetReplicationConfiguration",
+        ]
+        Resource = "arn:aws:s3:::aizoon-personal-logs-${data.aws_caller_identity.current.account_id}"
+      },
+    ]
+  })
+}
+
 resource "aws_iam_role_policy_attachment" "github_deploy" {
   for_each   = var.enable_github_actions ? var.github_deploy_policy_arns : toset([])
   role       = aws_iam_role.github_deploy[0].name
