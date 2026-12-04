@@ -4,13 +4,13 @@
 
 ## 1. Sintesi
 
-Il laboratorio Free 3.1 è in servizio sull'account personale con WAF in `DetectionOnly`. La 4.0 raccoglie le modifiche preparate per il nuovo lab. Sono stati verificati backup e restore, bootstrap Ansible su tre EC2 nuove, TLS con CA del lab, accesso Wazuh in sola lettura e migrazione dello state su S3. Il nuovo account ripartirà da Terraform e Ansible con dati vuoti. Restano le verifiche nel nuovo account e le prove Cyber. GitHub Actions 4.0 è in preparazione con plan e deploy manuali, ambiente protetto e ruolo AWS OIDC. Il nuovo progetto AWS consente le API EC2 e SSM in Stockholm, `eu-north-1`. La creazione dei gruppi IAM è bloccata dalla SCP. Il workflow può avviare il lab con Blue Team rinviato. Le correzioni alla revisione del 2 dicembre sono descritte in [BUG_AWS_4.0.md](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/BUG_AWS_4.0.md).
+Il laboratorio Free 3.1 è in servizio sull'account personale con WAF in `DetectionOnly`. La 4.0 raccoglie le modifiche preparate per il nuovo lab. Sono stati verificati backup e restore, bootstrap Ansible su tre EC2 nuove, TLS con CA del lab, accesso Wazuh in sola lettura e migrazione dello state su S3. Il nuovo account ripartirà da Terraform e Ansible con dati vuoti. Restano le verifiche nel nuovo account e le prove Cyber. GitHub Actions 4.0 è configurato con ambiente protetto e ruolo AWS OIDC. Il plan approvato è passato. Il deploy del nuovo lab resta da eseguire. Il nuovo progetto AWS consente le API EC2 e SSM in Stockholm, `eu-north-1`. La creazione dei gruppi IAM è bloccata dalla SCP. Il workflow può avviare il lab con Blue Team rinviato. Le correzioni alla revisione del 2 dicembre sono descritte in [BUG_AWS_4.0.md](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/BUG_AWS_4.0.md).
 
 [Documentazione 4.0](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/README.md) e [rapporto di rilascio](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/RILASCIO_4.0.md).
 
 Il 4 dicembre sono stati verificati i vincoli GitHub di `aws-lab` e creati in `eu-north-1` il bucket di state e il ruolo OIDC `aizoon-github-deploy`. Il ruolo ha la policy `terraform-state-only` e i permessi di lettura per il primo `plan`. La bozza di policy di deploy resta senza allegato. Il bucket Flow Logs è privato, versionato e predisposto per la retention di sette giorni. La VPC e la consegna dei Flow Logs restano al deploy del lab.
 
-Il primo run di plan su GitHub ha superato l’approvazione e assunto il ruolo OIDC. Il runner Linux si è fermato sul checksum del provider AWS nel lockfile. La correzione aggiunge il checksum Linux senza cambiare versione e verifica direttamente l’account via STS.
+Il primo run di plan su GitHub ha superato l’approvazione e assunto il ruolo OIDC. Il runner Linux si è fermato sul checksum del provider AWS nel lockfile. La correzione aggiunge il checksum Linux senza cambiare versione e verifica direttamente l’account via STS. Il [nuovo run plan](https://github.com/riccardogouthier-all/AWSZeroTrust-Aizoon/actions/runs/47234428806) è terminato con successo. Il piano locale sullo stesso state prevedeva 82 creazioni e nessuna eliminazione. In eu-north-1 non ci sono ancora EC2 del nuovo lab.
 
 ## 2. Architettura
 
@@ -95,8 +95,8 @@ Il filtro egress del container WEB è stato verificato su una EC2 temporanea. HT
 | Ripetere nel nuovo account il bootstrap Ansible su tre EC2 e la verifica Wazuh in sola lettura | Cloud |
 | Rivedere i finding al cambio account. La scansione completa 4.0 è in [Revisione Checkov](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/CHECKOV.md). | Cloud |
 | Ripetere la misura SIEM durante una lezione se cresce il carico rispetto alla prova da due richieste al secondo. | Cloud |
-| GitHub Actions con approvazione sospeso fino alla disponibilità del repository | Cloud |
-| Correggere i bug della revisione 4.0, a partire da workflow, Checkov e policy SSM Blue ([elenco](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/BUG_AWS_4.0.md)) | Cloud |
+| Primo deploy GitHub Actions. Prima associare la policy di deploy revisionata e sostituire il CIDR di prova del WAF. | Cloud |
+| Collaudare a runtime le correzioni della revisione 4.0 ([elenco](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/BUG_AWS_4.0.md)) | Cloud |
 | Budget 35 USD superato al riavvio del 25/11 con stop già eseguito: verificare consumo e decidere soglia o azione di stop | Cloud |
 | Piano FREE con scadenza rilevata il 28/11/2026, già trascorsa: verificare lo stato dell'account; budget AWS ritardato | Cloud |
 | Scadenza effettiva di indici e archivi (7 e 30 giorni) e prima esecuzione automatica del nuovo calendario di backup da osservare nel nuovo lab | Cloud |
@@ -123,7 +123,7 @@ Il filtro egress del container WEB è stato verificato su una EC2 temporanea. HT
 
 1. Verificare lo stato del piano FREE (scadenza rilevata il 28/11, trascorsa) e il budget da 35 USD, già superato al riavvio del 25/11; per il nuovo account adottare il budget di 150/250 USD/mese.
 2. Verificare nel nuovo account permessi, tipi EC2 disponibili e bootstrap da Terraform.
-3. Alla ripresa del collaudo GitHub Actions, configurare l'environment con approvazione indipendente e verificare OIDC.
+3. Dopo la revisione dei permessi OIDC di deploy e del CIDR WAF, approvare il primo deploy da GitHub Actions.
 4. Controllare nel nuovo lab l'età dei recovery point e la scadenza degli indici Wazuh.
 5. Provare il perimetro del ruolo EC2 dopo il deploy e il filtro egress del container WEB.
 6. Usare la [stima AWS 4.0](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/STIMA_COSTI_AWS.md) per dimensionamento e durata. Budget proposto: 150 USD/mese per le lezioni o 250 USD/mese 24/7.
