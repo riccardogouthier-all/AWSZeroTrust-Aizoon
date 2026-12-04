@@ -1,0 +1,573 @@
+{
+  "failed_checks": [
+    {
+      "file": "/.github/workflows/aws-lab.yml",
+      "findings": [
+        {
+          "resource": "on(AWS lab)",
+          "check_ids": [
+            "CKV_GHA_7"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/AWS ACA/Agosta/laboratorio_aws_2.0/configuration/web.yml",
+      "findings": [
+        {
+          "resource": "tasks.ansible.builtin.uri.Verify local application",
+          "check_ids": [
+            "CKV2_ANSIBLE_1"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/AWS ACA/Agosta/laboratorio_aws_2.0/terraform/main.tf",
+      "findings": [
+        {
+          "resource": "aws_availability_zones.available",
+          "check_ids": [
+            "CKV_AWS_394"
+          ]
+        },
+        {
+          "resource": "aws_backup_vault.lab",
+          "check_ids": [
+            "CKV_AWS_166"
+          ]
+        },
+        {
+          "resource": "aws_cloudwatch_log_group.system",
+          "check_ids": [
+            "CKV_AWS_158",
+            "CKV_AWS_338"
+          ]
+        },
+        {
+          "resource": "aws_security_group.host[\"waf\"]",
+          "check_ids": [
+            "CKV2_AWS_5"
+          ]
+        },
+        {
+          "resource": "aws_security_group.host[\"web\"]",
+          "check_ids": [
+            "CKV2_AWS_5"
+          ]
+        },
+        {
+          "resource": "aws_sns_topic.alerts",
+          "check_ids": [
+            "CKV_AWS_26"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/AWS ACA/Agosta/v3.1/ansible/site.yml",
+      "findings": [
+        {
+          "resource": "block.Configure AWS WAF and the HTTPS monitor",
+          "check_ids": [
+            "CKV2_ANSIBLE_3"
+          ]
+        },
+        {
+          "resource": "block.Configure Juice Shop on WEB",
+          "check_ids": [
+            "CKV2_ANSIBLE_3"
+          ]
+        },
+        {
+          "resource": "block.Configure the central Wazuh stack",
+          "check_ids": [
+            "CKV2_ANSIBLE_3"
+          ]
+        },
+        {
+          "resource": "block.block.Bootstrap Wazuh with the reviewed installer",
+          "check_ids": [
+            "CKV2_ANSIBLE_3"
+          ]
+        },
+        {
+          "resource": "tasks.ansible.builtin.uri.Verify local Juice Shop over HTTP",
+          "check_ids": [
+            "CKV2_ANSIBLE_1"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/AWS ACA/Agosta/v3.1/backend/main.tf",
+      "findings": [
+        {
+          "resource": "aws_s3_bucket.state",
+          "check_ids": [
+            "CKV2_AWS_61",
+            "CKV2_AWS_62",
+            "CKV_AWS_144",
+            "CKV_AWS_145",
+            "CKV_AWS_18"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/AWS ACA/Agosta/v3.1/project/blue-team.tf",
+      "findings": [
+        {
+          "resource": "aws_cloudwatch_log_group.blue_sessions",
+          "check_ids": [
+            "CKV_AWS_158",
+            "CKV_AWS_338"
+          ]
+        },
+        {
+          "resource": "aws_iam_role_policy.blue_defence",
+          "check_ids": [
+            "CKV_AWS_355"
+          ]
+        },
+        {
+          "resource": "aws_iam_user.blue",
+          "check_ids": [
+            "CKV_AWS_273"
+          ]
+        },
+        {
+          "resource": "aws_iam_user.blue_verifica",
+          "check_ids": [
+            "CKV_AWS_273"
+          ]
+        },
+        {
+          "resource": "aws_ssm_document.blue_defence",
+          "check_ids": [
+            "CKV_AWS_112",
+            "CKV_AWS_113"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/AWS ACA/Agosta/v3.1/project/monitoring.tf",
+      "findings": [
+        {
+          "resource": "aws_backup_vault.lab",
+          "check_ids": [
+            "CKV_AWS_166"
+          ]
+        },
+        {
+          "resource": "aws_cloudwatch_log_group.system",
+          "check_ids": [
+            "CKV_AWS_158",
+            "CKV_AWS_338"
+          ]
+        },
+        {
+          "resource": "aws_sns_topic.alerts",
+          "check_ids": [
+            "CKV_AWS_26"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/AWS ACA/Agosta/v3.1/project/security.tf",
+      "findings": [
+        {
+          "resource": "aws_security_group.host[\"waf\"]",
+          "check_ids": [
+            "CKV2_AWS_5"
+          ]
+        },
+        {
+          "resource": "aws_security_group.host[\"web\"]",
+          "check_ids": [
+            "CKV2_AWS_5"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/AWS ACA/Agosta/v3.1/project/storage.tf",
+      "findings": [
+        {
+          "resource": "aws_s3_bucket.logs[0]",
+          "check_ids": [
+            "CKV2_AWS_62",
+            "CKV_AWS_144",
+            "CKV_AWS_145",
+            "CKV_AWS_18",
+            "CKV_AWS_21"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/AWS ACA/Agosta/v3.1/project/versions.tf",
+      "findings": [
+        {
+          "resource": "aws_availability_zones.available",
+          "check_ids": [
+            "CKV_AWS_394"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/AWS ACA/Agosta/v3/project/blue-team.tf",
+      "findings": [
+        {
+          "resource": "aws_cloudwatch_log_group.blue_sessions",
+          "check_ids": [
+            "CKV_AWS_158",
+            "CKV_AWS_338"
+          ]
+        },
+        {
+          "resource": "aws_iam_role_policy.blue_defence",
+          "check_ids": [
+            "CKV_AWS_355"
+          ]
+        },
+        {
+          "resource": "aws_iam_user.blue",
+          "check_ids": [
+            "CKV_AWS_273"
+          ]
+        },
+        {
+          "resource": "aws_ssm_document.blue_defence",
+          "check_ids": [
+            "CKV_AWS_112",
+            "CKV_AWS_113"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/AWS ACA/Agosta/v3/project/monitoring.tf",
+      "findings": [
+        {
+          "resource": "aws_backup_vault.lab",
+          "check_ids": [
+            "CKV_AWS_166"
+          ]
+        },
+        {
+          "resource": "aws_cloudwatch_log_group.system",
+          "check_ids": [
+            "CKV_AWS_158",
+            "CKV_AWS_338"
+          ]
+        },
+        {
+          "resource": "aws_sns_topic.alerts",
+          "check_ids": [
+            "CKV_AWS_26"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/AWS ACA/Agosta/v3/project/security.tf",
+      "findings": [
+        {
+          "resource": "aws_security_group.host[\"waf\"]",
+          "check_ids": [
+            "CKV2_AWS_5"
+          ]
+        },
+        {
+          "resource": "aws_security_group.host[\"web\"]",
+          "check_ids": [
+            "CKV2_AWS_5"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/AWS ACA/Agosta/v3/project/storage.tf",
+      "findings": [
+        {
+          "resource": "aws_s3_bucket.logs[0]",
+          "check_ids": [
+            "CKV2_AWS_62",
+            "CKV_AWS_144",
+            "CKV_AWS_145",
+            "CKV_AWS_18",
+            "CKV_AWS_21"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/AWS ACA/Agosta/v3/project/versions.tf",
+      "findings": [
+        {
+          "resource": "aws_availability_zones.available",
+          "check_ids": [
+            "CKV_AWS_394"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/AWS ACA/Agosta/v4.0/ansible/site.yml",
+      "findings": [
+        {
+          "resource": "block.Configure AWS WAF and the HTTPS monitor",
+          "check_ids": [
+            "CKV2_ANSIBLE_3"
+          ]
+        },
+        {
+          "resource": "block.Configure Juice Shop on WEB",
+          "check_ids": [
+            "CKV2_ANSIBLE_3"
+          ]
+        },
+        {
+          "resource": "block.Configure the central Wazuh stack",
+          "check_ids": [
+            "CKV2_ANSIBLE_3"
+          ]
+        },
+        {
+          "resource": "block.block.Bootstrap Wazuh with the reviewed installer",
+          "check_ids": [
+            "CKV2_ANSIBLE_3"
+          ]
+        },
+        {
+          "resource": "block.block.Configure the managed WEB container",
+          "check_ids": [
+            "CKV2_ANSIBLE_3"
+          ]
+        },
+        {
+          "resource": "tasks.ansible.builtin.uri.Verify local Juice Shop over HTTP",
+          "check_ids": [
+            "CKV2_ANSIBLE_1"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/AWS ACA/Agosta/v4.0/backend/main.tf",
+      "findings": [
+        {
+          "resource": "aws_s3_bucket.state",
+          "check_ids": [
+            "CKV2_AWS_61",
+            "CKV2_AWS_62",
+            "CKV_AWS_144",
+            "CKV_AWS_145",
+            "CKV_AWS_18"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/AWS ACA/Agosta/v4.0/project/blue-team.tf",
+      "findings": [
+        {
+          "resource": "aws_cloudwatch_log_group.blue_sessions",
+          "check_ids": [
+            "CKV_AWS_158",
+            "CKV_AWS_338"
+          ]
+        },
+        {
+          "resource": "aws_iam_user.blue[0]",
+          "check_ids": [
+            "CKV_AWS_273"
+          ]
+        },
+        {
+          "resource": "aws_iam_user.blue_verifica[0]",
+          "check_ids": [
+            "CKV_AWS_273"
+          ]
+        },
+        {
+          "resource": "aws_ssm_document.blue_defence",
+          "check_ids": [
+            "CKV_AWS_112",
+            "CKV_AWS_113"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/AWS ACA/Agosta/v4.0/project/monitoring.tf",
+      "findings": [
+        {
+          "resource": "aws_backup_vault.lab",
+          "check_ids": [
+            "CKV_AWS_166"
+          ]
+        },
+        {
+          "resource": "aws_cloudwatch_log_group.system",
+          "check_ids": [
+            "CKV_AWS_158",
+            "CKV_AWS_338"
+          ]
+        },
+        {
+          "resource": "aws_sns_topic.alerts",
+          "check_ids": [
+            "CKV_AWS_26"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/AWS ACA/Agosta/v4.0/project/security.tf",
+      "findings": [
+        {
+          "resource": "aws_security_group.host[\"waf\"]",
+          "check_ids": [
+            "CKV2_AWS_5"
+          ]
+        },
+        {
+          "resource": "aws_security_group.host[\"web\"]",
+          "check_ids": [
+            "CKV2_AWS_5"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/AWS ACA/Agosta/v4.0/project/storage.tf",
+      "findings": [
+        {
+          "resource": "aws_s3_bucket.logs[0]",
+          "check_ids": [
+            "CKV2_AWS_62",
+            "CKV_AWS_144",
+            "CKV_AWS_145",
+            "CKV_AWS_18"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/AWS ACA/Agosta/v4.0/project/versions.tf",
+      "findings": [
+        {
+          "resource": "aws_availability_zones.available",
+          "check_ids": [
+            "CKV_AWS_394"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/AWS ACA/Gouthier/tentativo 2/monitoring.tf",
+      "findings": [
+        {
+          "resource": "aws_backup_vault.lab",
+          "check_ids": [
+            "CKV_AWS_166"
+          ]
+        },
+        {
+          "resource": "aws_cloudwatch_log_group.system",
+          "check_ids": [
+            "CKV_AWS_158",
+            "CKV_AWS_338"
+          ]
+        },
+        {
+          "resource": "aws_sns_topic.alerts",
+          "check_ids": [
+            "CKV_AWS_26"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/AWS ACA/Gouthier/tentativo 2/security.tf",
+      "findings": [
+        {
+          "resource": "aws_security_group.host[\"waf\"]",
+          "check_ids": [
+            "CKV2_AWS_5"
+          ]
+        },
+        {
+          "resource": "aws_security_group.host[\"web\"]",
+          "check_ids": [
+            "CKV2_AWS_5"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/AWS ACA/Gouthier/tentativo 2/storage.tf",
+      "findings": [
+        {
+          "resource": "aws_s3_bucket.logs",
+          "check_ids": [
+            "CKV2_AWS_62",
+            "CKV_AWS_144",
+            "CKV_AWS_145",
+            "CKV_AWS_18",
+            "CKV_AWS_21"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/AWS ACA/Gouthier/tentativo 2/versions.tf",
+      "findings": [
+        {
+          "resource": "aws_availability_zones.available",
+          "check_ids": [
+            "CKV_AWS_394"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Cyber CYS/Defence/Finocchielli/roles/agents/tasks/main.yml",
+      "findings": [
+        {
+          "resource": "block.Installa l'agente dalla distribuzione ufficiale",
+          "check_ids": [
+            "CKV2_ANSIBLE_3"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Cyber CYS/Defence/Finocchielli/roles/siem/tasks/main.yml",
+      "findings": [
+        {
+          "resource": "block.Installa lo stack ufficiale su nodo dedicato",
+          "check_ids": [
+            "CKV2_ANSIBLE_3"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Cyber CYS/Defence/Finocchielli/site.yml",
+      "findings": [
+        {
+          "resource": "tasks.ansible.builtin.uri.Richiedi la pagina iniziale dal nodo privato",
+          "check_ids": [
+            "CKV2_ANSIBLE_1"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,12 +1,14 @@
 # Progressi progetto — Laboratorio AWS 4.0
 
-**Perimetro:** versione 4.0 (`AWS ACA/Agosta/v4.0`) e contributi Cyber integrati (`Cyber CYS/Defence/Finocchielli`) · **Stato al:** 3 dicembre 2026 · **Redatto da:** coordinamento progetto
+**Perimetro:** versione 4.0 (`AWS ACA/Agosta/v4.0`) e contributi Cyber integrati (`Cyber CYS/Defence/Finocchielli`) · **Stato al:** 4 dicembre 2026 · **Redatto da:** coordinamento progetto
 
 ## 1. Sintesi
 
-Il laboratorio Free 3.1 è in servizio sull'account personale con WAF in `DetectionOnly`. La 4.0 raccoglie le modifiche preparate per il nuovo lab. Sono stati verificati backup e restore, bootstrap Ansible su tre EC2 nuove, TLS con CA del lab, accesso Wazuh in sola lettura e migrazione dello state su S3. Il nuovo account ripartirà da Terraform e Ansible con dati vuoti. Restano le verifiche nel nuovo account e le prove Cyber. GitHub Actions è sospeso fino alla disponibilità del repository. La revisione del 2 dicembre ha registrato dieci bug e criticità del codice 4.0 (workflow, policy SSM Blue, budget, filtro egress), nessuno ancora corretto.
+Il laboratorio Free 3.1 è in servizio sull'account personale con WAF in `DetectionOnly`. La 4.0 raccoglie le modifiche preparate per il nuovo lab. Sono stati verificati backup e restore, bootstrap Ansible su tre EC2 nuove, TLS con CA del lab, accesso Wazuh in sola lettura e migrazione dello state su S3. Il nuovo account ripartirà da Terraform e Ansible con dati vuoti. Restano le verifiche nel nuovo account e le prove Cyber. GitHub Actions 4.0 è in preparazione con plan e deploy manuali, ambiente protetto e ruolo AWS OIDC. Il nuovo progetto AWS consente le API EC2 e SSM in Stockholm, `eu-north-1`. La creazione dei gruppi IAM è bloccata dalla SCP. Il workflow può avviare il lab con Blue Team rinviato. Le correzioni alla revisione del 2 dicembre sono descritte in [BUG_AWS_4.0.md](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/BUG_AWS_4.0.md).
 
 [Documentazione 4.0](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/README.md) e [rapporto di rilascio](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/RILASCIO_4.0.md).
+
+Il 4 dicembre sono stati verificati i vincoli GitHub di `aws-lab` e creati in `eu-north-1` il bucket di state e il ruolo OIDC `aizoon-github-deploy`. Il ruolo ha la policy `terraform-state-only` e i permessi di lettura per il primo `plan`. La bozza di policy di deploy resta senza allegato. Il bucket Flow Logs è privato, versionato e predisposto per la retention di sette giorni. La VPC e la consegna dei Flow Logs restano al deploy del lab.
 
 ## 2. Architettura
 
@@ -25,7 +27,7 @@ Il laboratorio Free 3.1 è in servizio sull'account personale con WAF in `Detect
 
 Flussi: Internet→WAF:443; WAF→WEB:3000; WAF/WEB→SIEM:1514/1515; uscita 80/443. TLS con CA privata e SAN IP. Juice Shop è intenzionalmente vulnerabile: nessun dato reale.
 
-**Configurazione.** Il controller invia il playbook Ansible via SSM Run Command; Ansible gira localmente sulle EC2. WEB: installa Docker. Per una nuova istanza, Ansible crea il container dal digest su un bridge dedicato con egress bloccato. Un container preesistente viene preservato. WAF: bootstrap, monitor HTTPS, CA privata. SIEM: controlli su installazioni parziali e checksum dell'installer, utente Blue Team, regola padre 100100. Un nuovo stack usa il profilo Ansible; sullo state esistente impostare `configure_with_ansible=false` prima del plan.
+**Configurazione.** Il controller invia il playbook Ansible via SSM Run Command; Ansible gira localmente sulle EC2. WEB: installa Docker. Per una nuova istanza, Ansible crea il container dal digest su un bridge dedicato con egress bloccato. Un container preesistente è accettato se usa la rete gestita. WAF: bootstrap, monitor HTTPS, CA privata. SIEM: controlli su installazioni parziali e checksum dell'installer, utente Blue Team, regola padre 100100. Un nuovo stack usa il profilo Ansible; su uno stack esistente mantenere il profilo in uso e revisionare il piano per eventuali sostituzioni.
 
 **Difese Cyber integrate.** `apply_cyber.py` distribuisce senza reinstallare Wazuh la regola ModSecurity 10001 (sonda), le regole 10011–10015, l'audit JSON AHZ inoltrato come syslog `bt_waf_audit`, i template degli agenti e le classificazioni Wazuh 110213–110217. La matrice `sfide.csv` associa una difesa a ciascuna delle 118 sfide Juice Shop v20.4.0 (44 WEB, 19 IAM, 15 BUILD, 13 CRS, 8 con regole dedicate, 5 UI, 5 OPS, 5 PUB, 3 WEB3; 18 disabilitate in Docker). Il profilo Ansible per VM dedicate di Finocchielli non si usa sul lab: non eseguire `site.yml`.
 

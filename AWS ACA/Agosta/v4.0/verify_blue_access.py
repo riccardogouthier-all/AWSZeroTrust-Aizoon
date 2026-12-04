@@ -8,7 +8,6 @@ ssm = SESSION.client("ssm")
 account = SESSION.client("sts").get_caller_identity()["Account"]
 assert account == checked_account()
 users = [iam.get_user(UserName=name)["User"] for name in ("blue-team", "blue-verifica")]
-role = iam.get_role(RoleName=f"{CONFIG.get('project', 'aizoon-personal')}-BlueDefence")["Role"]
 result = {"checked_at": datetime.now(timezone.utc).isoformat(), "checks": []}
 
 
@@ -41,22 +40,17 @@ for user in users:
     check(user["Arn"], "s3:GetObject", "arn:aws:s3:::unrelated-bucket/private.txt", False)
     check(user["Arn"], "iam:ChangePassword", user["Arn"], True, mfa=False)
     check(user["Arn"], "iam:CreateVirtualMFADevice", f"arn:aws:iam::{account}:mfa/{user['UserName']}", True, mfa=False)
-    check(user["Arn"], "sts:AssumeRole", role["Arn"], False)
-    check(user["Arn"], "sts:AssumeRole", role["Arn"], False, mfa=False)
     check(user["Arn"], "ssm:StartSession", ec2_arn("siem"), True)
-    check(user["Arn"], "ssm:StartSession", ec2_arn("waf"), True, document_check=None)
+    check(user["Arn"], "ssm:StartSession", ec2_arn("waf"), True)
+    check(user["Arn"], "ssm:StartSession", ec2_arn("siem"), False, mfa=False)
+    check(user["Arn"], "ssm:StartSession", ec2_arn("waf"), False, document_check=None)
     check(user["Arn"], "ssm:StartSession", ec2_arn("web"), False)
     check(user["Arn"], "ssm:StartSession", ec2_arn("siem"), False, document_check=False)
     check(user["Arn"], "ssm:StartSession", document(f"{CONFIG.get('project', 'aizoon-personal')}-WazuhDashboard"), True)
     check(user["Arn"], "ssm:StartSession", document(f"SessionDocument-{CONFIG.get('project', 'aizoon-personal')}-BlueDefence"), True)
     check(user["Arn"], "ssm:StartSession", document("SSM-SessionManagerRunShell"), False)
-for name in ("waf", "siem"):
-    check(role["Arn"], "ssm:StartSession", ec2_arn(name), True)
-check(role["Arn"], "ssm:StartSession", ec2_arn("web"), False)
-check(role["Arn"], "ssm:StartSession", ec2_arn("waf"), False, document_check=False)
-check(role["Arn"], "ssm:StartSession", document(f"SessionDocument-{CONFIG.get('project', 'aizoon-personal')}-BlueDefence"), True)
-check(role["Arn"], "ssm:StartSession", document("SSM-SessionManagerRunShell"), False)
-for principal in [*(user["Arn"] for user in users), role["Arn"]]:
+for user in users:
+    principal = user["Arn"]
     for action, resource in [
         ("iam:CreateAccessKey", user["Arn"]), ("iam:PutUserPolicy", user["Arn"]),
         ("ec2:StopInstances", ec2_arn("waf")), ("ec2:RunInstances", "*"),
@@ -75,7 +69,7 @@ for user in users:
     iam.get_login_profile(UserName=name)
     assert not iam.list_access_keys(UserName=name)["AccessKeyMetadata"]
     assert [g["GroupName"] for g in iam.list_groups_for_user(UserName=name)["Groups"]] == ["BlueTeamLogs"]
-result.update(users=[user["Arn"] for user in users], role=role["Arn"],
+result.update(users=[user["Arn"] for user in users],
               access_keys_created=False,
               mfa_enrollment_pending=[user["UserName"] for user in users
                                       if not iam.list_mfa_devices(UserName=user["UserName"])["MFADevices"]],

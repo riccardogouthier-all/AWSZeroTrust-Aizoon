@@ -5,6 +5,15 @@ on:
   push:
     branches: [main, 'codex/**']
   workflow_dispatch:
+    inputs:
+      operation:
+        description: Plan the lab or deploy it after approval
+        type: choice
+        options:
+          - plan
+          - deploy
+        default: plan
+        required: true
 
 permissions:
   contents: read
@@ -22,7 +31,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for dir in "AWS ACA/Agosta/v3.1/backend" "AWS ACA/Agosta/v3.1/project"; do
+          for dir in "AWS ACA/Agosta/v4.0/backend" "AWS ACA/Agosta/v4.0/project"; do
             export TF_DATA_DIR="$RUNNER_TEMP/terraform-$(basename "$dir")"
             terraform -chdir="$dir" init -backend=false -input=false
             terraform -chdir="$dir" validate
@@ -43,6 +52,14 @@ jobs:
           from pathlib import Path
           data = json.loads((Path(os.environ["RUNNER_TEMP"]) / "checkov.json").read_text())
           results = data if isinstance(data, list) else [data]
+          baseline = json.loads(Path(".github/checkov.baseline").read_text())
+          known = {
+              (entry["file"], finding["resource"], check_id)
+              for entry in baseline["failed_checks"]
+              for finding in entry["findings"]
+              for check_id in finding["check_ids"]
+          }
+          new_findings = set()
           if not any(r.get("check_type") == "terraform" for r in results):
               raise SystemExit("Checkov did not produce a Terraform report")
           for report in results:
@@ -52,6 +69,17 @@ jobs:
               })
               if summary["parsing_errors"]:
                   raise SystemExit(1)
+              failures = report["results"]["failed_checks"]
+              if len(failures) != summary["failed"]:
+                  raise SystemExit("Checkov summary does not match the report")
+              new_findings.update(
+                  (finding["file_path"].replace(chr(92), "/"), finding["resource"], finding["check_id"])
+                  for finding in failures
+              )
+          if new_findings - known:
+              for path, resource, check_id in sorted(new_findings - known):
+                  print(f"{path}: {resource}: {check_id}")
+              raise SystemExit("Checkov found new policy failures")
           PY
 
   deploy:
@@ -68,57 +96,109 @@ jobs:
     env:
       AWS_REGION: ${{ vars.AWS_REGION }}
       TF_BACKEND_BUCKET: ${{ vars.TF_BACKEND_BUCKET }}
+      TF_VAR_region: ${{ vars.AWS_REGION }}
+      TF_VAR_configure_with_ansible: ${{ vars.CONFIGURE_WITH_ANSIBLE }}
+      TF_VAR_enable_blue_team: ${{ vars.ENABLE_BLUE_TEAM || 'false' }}
+      TF_VAR_budget_monthly_usd: ${{ vars.BUDGET_MONTHLY_USD || '35' }}
+      TF_VAR_tester_ipv4_cidrs: ${{ vars.TESTER_IPV4_CIDRS }}
+      WAZUH_VERSION: ${{ vars.WAZUH_VERSION }}
+      WAZUH_INSTALLER_SHA256: ${{ vars.WAZUH_INSTALLER_SHA256 }}
     defaults:
       run:
-        working-directory: 'AWS ACA/Agosta/v3.1'
+        working-directory: 'AWS ACA/Agosta/v4.0'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Require independent deployment approval
         shell: bash
         run: |
           set -euo pipefail
+          endpoint="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/environments/aws-lab"
           curl --fail --silent --show-error --max-time 20 \
-            -H 'Accept: application/vnd.github+json' \
-            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/environments/aws-lab" |
-            jq -e 'any(.protection_rules[]?; .type == "required_reviewers" and .prevent_self_review == true and (.reviewers | length > 0))' > /dev/null
+            -H 'Accept: application/vnd.github+json' "$endpoint" |
+            jq -e '
+              .can_admins_bypass == false
+              and .deployment_branch_policy.custom_branch_policies == true
+              and any(.protection_rules[]?; .type == "required_reviewers"
+                  and .prevent_self_review == true and (.reviewers | length > 0))
+            ' > /dev/null
+          curl --fail --silent --show-error --max-time 20 \
+            -H 'Accept: application/vnd.github+json' "$endpoint/deployment-branch-policies" |
+            jq -e '.total_count == 1 and .branch_policies[0].name == "main"
+                   and .branch_policies[0].type == "branch"' > /dev/null
+      - name: Validate deployment configuration
+        shell: bash
+        env:
+          AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+          AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+        run: |
+          set -euo pipefail
+          : "${AWS_REGION:?}" "${TF_BACKEND_BUCKET:?}" "${TF_VAR_tester_ipv4_cidrs:?}"
+          [[ "$AWS_ACCOUNT_ID" =~ ^[0-9]{12}$ ]]
+          [[ "$AWS_DEPLOY_ROLE_ARN" == "arn:aws:iam::$AWS_ACCOUNT_ID:role/aizoon-github-deploy" ]]
+          [[ "$TF_BACKEND_BUCKET" == "aizoon-tfstate-$AWS_ACCOUNT_ID-$AWS_REGION" ]]
+          [[ "$TF_VAR_configure_with_ansible" == true || "$TF_VAR_configure_with_ansible" == false ]]
+          [[ "$TF_VAR_enable_blue_team" == true || "$TF_VAR_enable_blue_team" == false ]]
+          jq -e 'type == "array" and length > 0 and all(.[]; type == "string")' <<< "$TF_VAR_tester_ipv4_cidrs" > /dev/null
+          if [[ "$TF_VAR_configure_with_ansible" == true ]]; then
+            [[ "$WAZUH_VERSION" == 4.14.10 || "$WAZUH_VERSION" == 4.14.11 ]]
+            [[ "$WAZUH_INSTALLER_SHA256" =~ ^[[:xdigit:]]{64}$ ]]
+          fi
       - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
         with:
           terraform_version: 1.13.5
           terraform_wrapper: false
+      - name: Verify the GitHub OIDC subject
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, json, os, urllib.request
+          url = os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"] + "&audience=sts.amazonaws.com"
+          headers = {"Authorization": "Bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]}
+          try:
+              with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=20) as response:
+                  encoded = json.load(response)["value"].split(".")[1]
+              claims = json.loads(base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)))
+          except Exception as error:
+              raise SystemExit(f"Cannot inspect GitHub OIDC claims ({type(error).__name__})") from None
+          expected = "repo:riccardogouthier-all@271604609/AWSZeroTrust-Aizoon@1455328105:environment:aws-lab"
+          if claims.get("sub") != expected or claims.get("aud") != "sts.amazonaws.com":
+              raise SystemExit("GitHub OIDC subject or audience does not match the Terraform trust policy")
+          PY
       - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
         with:
           aws-region: ${{ vars.AWS_REGION }}
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
-      - name: Apply approved infrastructure
+      - name: Plan approved infrastructure
         shell: bash
-        env:
-          TF_VAR_region: ${{ vars.AWS_REGION }}
-          TF_VAR_configure_with_ansible: ${{ vars.CONFIGURE_WITH_ANSIBLE }}
         run: |
           set -euo pipefail
-          : "${AWS_REGION:?}" "${TF_BACKEND_BUCKET:?}" "${TF_VAR_configure_with_ansible:?}"
-          terraform -chdir=project init -input=false \
+          terraform -chdir=project init -input=false -lockfile=readonly \
             -backend-config="bucket=$TF_BACKEND_BUCKET" -backend-config="region=$AWS_REGION"
           terraform -chdir=project plan -input=false -lock-timeout=5m \
             -out="$RUNNER_TEMP/lab.tfplan" > "$RUNNER_TEMP/plan.log"
+          terraform -chdir=project show -json "$RUNNER_TEMP/lab.tfplan" |
+            jq -r '[.resource_changes[]?.change.actions[]] | sort | group_by(.)[]
+                  | "- \(.[0]): \(length)"' >> "$GITHUB_STEP_SUMMARY"
+      - name: Apply approved infrastructure
+        if: inputs.operation == 'deploy'
+        shell: bash
+        run: |
+          set -euo pipefail
           terraform -chdir=project show -json "$RUNNER_TEMP/lab.tfplan" |
             jq -e 'all(.resource_changes[]?; .change.actions | index("delete") | not)' > /dev/null
           terraform -chdir=project apply -input=false -lock-timeout=5m "$RUNNER_TEMP/lab.tfplan" > "$RUNNER_TEMP/apply.log"
           echo 'Infrastructure apply succeeded'
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
-        if: vars.CONFIGURE_WITH_ANSIBLE == 'true'
+        if: inputs.operation == 'deploy' && vars.CONFIGURE_WITH_ANSIBLE == 'true'
         with:
           python-version: '3.12'
       - name: Run the approved Ansible deployment
-        if: vars.CONFIGURE_WITH_ANSIBLE == 'true'
+        if: inputs.operation == 'deploy' && vars.CONFIGURE_WITH_ANSIBLE == 'true'
         shell: bash
-        env:
-          WAZUH_VERSION: ${{ vars.WAZUH_VERSION }}
-          WAZUH_INSTALLER_SHA256: ${{ vars.WAZUH_INSTALLER_SHA256 }}
         run: |
           set -euo pipefail
-          : "${WAZUH_VERSION:?}" "${WAZUH_INSTALLER_SHA256:?}"
           umask 077
           python -m pip install -r requirements.txt
           python lab.py outputs

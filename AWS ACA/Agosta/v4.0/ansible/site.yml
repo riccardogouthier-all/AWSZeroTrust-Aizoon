@@ -143,8 +143,12 @@
           register: juice_network
           changed_when: false
           when: juice_container.stdout | length > 0
+        - name: Require the managed network for an existing WEB container
+          ansible.builtin.assert:
+            that: juice_network.stdout == 'aizoon-web'
+            fail_msg: Existing Juice Shop has no managed egress policy. Plan a WEB migration before retrying.
+          when: juice_container.stdout | length > 0
         - name: Configure the managed WEB container
-          when: not juice_container.stdout or juice_network.stdout == 'aizoon-web'
           block:
             - name: Install WEB bridge policy
               ansible.builtin.copy:
@@ -211,6 +215,12 @@
             executable: /bin/bash
             creates: /opt/aizoon/set-waf-mode.sh
           environment: "{{ bootstrap | combine({'APT': apt_command}) }}"
+        - name: Restrict the existing nginx private key to the container user
+          ansible.builtin.file:
+            path: /opt/aizoon/tls/server.key
+            owner: '101'
+            group: '101'
+            mode: '0600'
         - name: Start existing proxy without replacing its configuration
           ansible.builtin.command: /opt/aizoon/start-waf.sh
           register: waf_start
@@ -219,14 +229,14 @@
           ansible.builtin.script:
             cmd: waf-health.sh
             executable: /bin/bash
-            creates: /etc/systemd/system/aizoon-health.timer
+            creates: /opt/aizoon/health-loopback-v1
           environment: "{{ bootstrap }}"
 
     - name: Configure Wazuh agents on WEB and WAF
       ansible.builtin.script:
         cmd: agent.sh
         executable: /bin/bash
-        creates: /var/ossec/etc/ossec.conf
+        creates: /opt/aizoon/wazuh-agent-configured
       environment: "{{ bootstrap | combine({'APT': apt_command, 'ROLE': node_role}) }}"
       when: node_role in ['web', 'waf'] and not verify_only
 

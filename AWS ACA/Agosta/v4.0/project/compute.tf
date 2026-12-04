@@ -25,7 +25,7 @@ locals {
   }
 }
 
-# Il Learner Lab fornisce LabInstanceProfile: nessun ruolo IAM creato o modificato.
+# Ogni ruolo EC2 usa il suo profilo IAM.
 resource "aws_instance" "host" {
   for_each                    = local.hosts
   ami                         = nonsensitive(data.aws_ssm_parameter.ubuntu.value)
@@ -33,7 +33,7 @@ resource "aws_instance" "host" {
   subnet_id                   = each.key == "waf" ? aws_subnet.public.id : aws_subnet.private.id
   private_ip                  = each.value.ip
   associate_public_ip_address = each.key == "waf"
-  iam_instance_profile        = aws_iam_instance_profile.host.name
+  iam_instance_profile        = aws_iam_instance_profile.host[each.key].name
   vpc_security_group_ids      = [aws_security_group.host[each.key].id]
   monitoring                  = true
   ebs_optimized               = true
@@ -61,6 +61,6 @@ resource "aws_instance" "host" {
     aws_route_table_association.public,
     aws_nat_gateway.lab,
     aws_iam_role_policy_attachment.ssm,
-    aws_iam_role_policy_attachment.cloudwatch,
+    aws_iam_role_policy.host_telemetry,
   ]
 }

@@ -27,11 +27,11 @@ cat > /opt/aws/amazon-cloudwatch-agent/etc/aizoon.json <<'EOF'
     }
   },
   "logs": {"logs_collected": {"files": {"collect_list": [
-    {"file_path": "/var/log/syslog", "log_group_name": "/LAB_PROJECT/system", "log_stream_name": "{instance_id}/syslog"}
+    {"file_path": "/var/log/syslog", "log_group_name": "/LAB_PROJECT/system", "log_stream_name": "LAB_ROLE/{instance_id}/syslog"}
   ]}}}
 }
 EOF
-sed -i "s#LAB_REGION#${REGION}#; s#LAB_PROJECT#${PROJECT}#" /opt/aws/amazon-cloudwatch-agent/etc/aizoon.json
+sed -i "s#LAB_REGION#${REGION}#; s#LAB_PROJECT#${PROJECT}#; s#LAB_ROLE#${ROLE}#" /opt/aws/amazon-cloudwatch-agent/etc/aizoon.json
 chmod 600 /opt/aws/amazon-cloudwatch-agent/etc/aizoon.json
 /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 \
   -c file:/opt/aws/amazon-cloudwatch-agent/etc/aizoon.json -s
