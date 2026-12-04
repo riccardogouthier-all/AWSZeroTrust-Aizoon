@@ -10,6 +10,8 @@ Il laboratorio Free 3.1 è in servizio sull'account personale con WAF in `Detect
 
 Il 4 dicembre sono stati verificati i vincoli GitHub di `aws-lab` e creati in `eu-north-1` il bucket di state e il ruolo OIDC `aizoon-github-deploy`. Il ruolo ha la policy `terraform-state-only` e i permessi di lettura per il primo `plan`. La bozza di policy di deploy resta senza allegato. Il bucket Flow Logs è privato, versionato e predisposto per la retention di sette giorni. La VPC e la consegna dei Flow Logs restano al deploy del lab.
 
+Il primo run di plan su GitHub ha superato l’approvazione e assunto il ruolo OIDC. Il runner Linux si è fermato sul checksum del provider AWS nel lockfile. La correzione aggiunge il checksum Linux senza cambiare versione e verifica direttamente l’account via STS.
+
 ## 2. Architettura
 
 | Risorsa | Configurazione |
