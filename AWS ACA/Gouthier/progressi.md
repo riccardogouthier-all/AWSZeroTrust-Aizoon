@@ -1,16 +1,24 @@
 # Progressi progetto — Laboratorio AWS 4.0
 
-**Perimetro:** versione 4.0 (`AWS ACA/Agosta/v4.0`) e contributi Cyber integrati (`Cyber CYS/Defence/Finocchielli`) · **Stato al:** 4 dicembre 2026 · **Redatto da:** coordinamento progetto
+**Perimetro:** versione 4.0 (`AWS ACA/Agosta/v4.0`) e contributi Cyber integrati (`Cyber CYS/Defence/Finocchielli`) · **Stato al:** 18 dicembre 2026 · **Redatto da:** coordinamento progetto
 
 ## 1. Sintesi
 
-Il laboratorio Free 3.1 è in servizio sull'account personale con WAF in `DetectionOnly`. La 4.0 raccoglie le modifiche preparate per il nuovo lab. Sono stati verificati backup e restore, bootstrap Ansible su tre EC2 nuove, TLS con CA del lab, accesso Wazuh in sola lettura e migrazione dello state su S3. Il nuovo account ripartirà da Terraform e Ansible con dati vuoti. Restano le verifiche nel nuovo account e le prove Cyber. GitHub Actions 4.0 è configurato con ambiente protetto e ruolo AWS OIDC. Il plan approvato è passato. Il deploy del nuovo lab resta da eseguire. Il nuovo progetto AWS consente le API EC2 e SSM in Stockholm, `eu-north-1`. La creazione dei gruppi IAM è bloccata dalla SCP. Il workflow può avviare il lab con Blue Team rinviato. Le correzioni alla revisione del 2 dicembre sono descritte in [BUG_AWS_4.0.md](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/BUG_AWS_4.0.md).
+Il laboratorio Free 3.1 è in servizio sull'account personale con WAF in `DetectionOnly`. La 4.0 raccoglie le modifiche preparate per il nuovo lab. Sono stati verificati backup e restore, bootstrap Ansible su tre EC2 nuove, TLS con CA del lab, accesso Wazuh in sola lettura e migrazione dello state su S3. Il nuovo account ripartirà da Terraform e Ansible con dati vuoti. Restano il collaudo dalla rete della scuola, la correzione del monitor HTTPS, il test di restore nel nuovo account. GitHub Actions 4.0 è configurato con ambiente protetto e ruolo AWS OIDC. Il deploy del nuovo lab è completato. Verificati i tre nodi EC2, Ansible e i tre backup manuali cifrati. Il nuovo progetto AWS consente le API EC2 e SSM in Stockholm, `eu-north-1`. La creazione dei gruppi IAM è bloccata dalla SCP. Il workflow può avviare il lab con Blue Team rinviato. Le correzioni alla revisione del 2 dicembre sono descritte in [BUG_AWS_4.0.md](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/BUG_AWS_4.0.md).
 
 [Documentazione 4.0](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/README.md) e [rapporto di rilascio](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/RILASCIO_4.0.md).
 
 Il 4 dicembre sono stati verificati i vincoli GitHub di `aws-lab` e creati in `eu-north-1` il bucket di state e il ruolo OIDC `aizoon-github-deploy`. Il ruolo ha la policy `terraform-state-only` e i permessi di lettura per il primo `plan`. La bozza di policy di deploy resta senza allegato. Il bucket Flow Logs è privato, versionato e predisposto per la retention di sette giorni. La VPC e la consegna dei Flow Logs restano al deploy del lab.
 
-Il primo run di plan su GitHub ha superato l’approvazione e assunto il ruolo OIDC. Il runner Linux si è fermato sul checksum del provider AWS nel lockfile. La correzione aggiunge il checksum Linux senza cambiare versione e verifica direttamente l’account via STS. Il [nuovo run plan](https://github.com/riccardogouthier-all/AWSZeroTrust-Aizoon/actions/runs/47234428806) è terminato con successo. Il piano locale sullo stesso state prevedeva 82 creazioni e nessuna eliminazione. In eu-north-1 non ci sono ancora EC2 del nuovo lab.
+Il primo run di plan su GitHub ha superato l’approvazione e assunto il ruolo OIDC. Il runner Linux si è fermato sul checksum del provider AWS nel lockfile. La correzione aggiunge il checksum Linux senza cambiare versione e verifica direttamente l’account via STS. Il [nuovo run plan](https://github.com/riccardogouthier-all/AWSZeroTrust-Aizoon/actions/runs/47234428806) è terminato con successo. Il piano locale sullo stesso state prevedeva 82 creazioni e nessuna eliminazione. In quella fase le EC2 del nuovo lab erano ancora da creare.
+
+Il 10 dicembre sono stati creati i ruoli e i profili di servizio, i gruppi di log e il budget di base nello state remoto. Il ruolo OIDC ha ricevuto i permessi di deploy per il lab. SSM Run Command è limitato alle EC2 con tag del progetto. Il preflight prevede 60 creazioni e nessuna eliminazione. Il [deploy 4.0](https://github.com/riccardogouthier-all/AWSZeroTrust-Aizoon/actions/runs/48561311325) è stato avviato su `main` con approvazione di un secondo revisore su `aws-lab`. Il piano limita l’accesso al WAF all’IPv4 pubblico rilevato dalla rete della scuola. Utenti IAM Blue Team rinviati per la SCP del piano Free.
+
+Il primo apply ha creato WAF, WEB e SIEM. Tutte e tre le EC2 sono online in SSM. L’apply si è fermato sui permessi per i tag del security group predefinito e dell’azione Budget e per la creazione del vault AWS Backup. Ansible è stato saltato. Aggiunta al ruolo OIDC la policy `deploy-reconcile-scoped`, limitata al security group del lab, all’azione del budget del progetto e ad AWS Backup su `eu-north-1` con la chiave gestita `alias/aws/backup`. Corretto lo state del security group predefinito dopo aver verificato che esiste nella VPC del lab e che nessuna interfaccia lo usa. Il [nuovo run](https://github.com/riccardogouthier-all/AWSZeroTrust-Aizoon/actions/runs/48565274682) ha ricevuto una nuova approvazione. Il piano di ripresa prevedeva cinque creazioni e un aggiornamento, senza sostituire le EC2.
+
+**Verifica post-deploy.** Il run 48565274682 ha completato Terraform, Ansible e i controlli post-deploy. EC2 WAF, WEB e SIEM `running`, check EC2/EBS `ok`, SSM `Online`. Wazuh 4.14.11: manager, indexer, dashboard e Filebeat attivi, dashboard locale HTTP 200, agenti WEB e WAF connessi. Confermato HTTP 200 da WAF verso WEB e HTTPS 200 sul binding privato del WAF, con verifica TLS tramite CA del lab. Il monitor HTTPS usa ancora `127.0.0.1:443`, mentre la configurazione Cyber pubblica la porta sulla sola interfaccia privata del WAF. L’allarme HTTPS risulta quindi in `ALARM`. Il test esterno va ripetuto dalla rete con IPv4 presente nella allowlist. Il security group predefinito conserva le regole AWS e non è associato a interfacce di rete. AWS Backup include le tre EC2, quattro esecuzioni giornaliere e retention di sette giorni. I backup on-demand di verifica usano retention di un giorno. WAF, WEB e SIEM hanno recovery point cifrati in stato COMPLETED. WAF e WEB completati alle 15:49 CET, SIEM alle 16:09 CET. Resta da collaudare un restore nel nuovo account.
+
+**18 dicembre 2026.** Riavviate le tre EC2 in Stoccolma. Check EC2 superati, WEB e WAF raggiungibili internamente, dashboard Wazuh HTTP 200 e due agenti attivi. Backup pianificati delle 09:00 CET completati su tutti i nodi. La soglia AWS Budgets di 35 USD risulta superata e lo stop automatico già eseguito. La stima economica aggiornata è distinta dalla soglia configurata.
 
 ## 2. Architettura
 
@@ -25,7 +33,7 @@ Il primo run di plan su GitHub ha superato l’approvazione e assunto il ruolo O
 | Backup | Tre EC2, ogni sei ore (02:00, 08:00, 14:00, 20:00 UTC), conservazione sette giorni, RPO 12 ore, allarme `backup-jobs` |
 | Retention | 7 giorni per recovery point, log CloudWatch, Flow Logs e archivi ruotati Wazuh; 30 giorni per gli indici degli alert (ISM) |
 | State | Bucket S3 cifrato e versionato con lock nativo (`backend/`) |
-| Costi | Budget 35 USD/mese sul lab Free: al riavvio del 25 novembre la soglia era superata e lo stop già eseguito. Per il nuovo account stima di 150 USD/mese per le lezioni e 250 USD/mese 24/7 ([stima](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/STIMA_COSTI_AWS.md)). |
+| Costi | Budget 35 USD/mese sul lab Free: al riavvio del 25 novembre la soglia era superata e lo stop già eseguito. Per il nuovo account stima di 80 USD/mese per 120 ore di lezione e 180 USD/mese 24/7 ([stima](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/STIMA_COSTI_AWS.md)). |
 
 Flussi: Internet→WAF:443; WAF→WEB:3000; WAF/WEB→SIEM:1514/1515; uscita 80/443. TLS con CA privata e SAN IP. Juice Shop è intenzionalmente vulnerabile: nessun dato reale.
 
@@ -104,7 +112,7 @@ Il filtro egress del container WEB è stato verificato su una EC2 temporanea. HT
 | Collaudare a runtime le correzioni della revisione 4.0 ([elenco](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/BUG_AWS_4.0.md)) | Cloud |
 | Budget 35 USD superato al riavvio del 25/11 con stop già eseguito: verificare consumo e decidere soglia o azione di stop | Cloud |
 | Piano FREE con scadenza rilevata il 28/11/2026, già trascorsa: verificare lo stato dell'account; budget AWS ritardato | Cloud |
-| Scadenza effettiva di indici e archivi (7 e 30 giorni) e prima esecuzione automatica del nuovo calendario di backup da osservare nel nuovo lab | Cloud |
+| Scadenza effettiva di indici e archivi (7 e 30 giorni) da osservare nel nuovo lab | Cloud |
 | Certificato server del lab in scadenza il 13 dicembre 2026 UTC, senza rinnovo automatico (30 giorni): rinnovarlo o prevedere il rinnovo | Cloud |
 | Enrollment agenti protetto solo dai security group | Cloud + Blue |
 | Variabili delle guide 4.0 (`blue-verifica`, `guida-accesso-cyber`, `ACCESSO_BLUE_TEAM`) da compilare con i valori del nuovo deploy | Cloud |
@@ -126,12 +134,12 @@ Il filtro egress del container WEB è stato verificato su una EC2 temporanea. HT
 
 ### Team Cloud
 
-1. Verificare lo stato del piano FREE (scadenza rilevata il 28/11, trascorsa) e il budget da 35 USD, già superato al riavvio del 25/11; per il nuovo account adottare il budget di 150/250 USD/mese.
+1. Verificare lo stato del piano FREE (scadenza rilevata il 28/11, trascorsa) e il budget da 35 USD, già superato al riavvio del 25/11; per il nuovo account adottare il budget di 80/180 USD/mese.
 2. Verificare nel nuovo account permessi, tipi EC2 disponibili e bootstrap da Terraform.
 3. Dopo la revisione dei permessi OIDC di deploy e del CIDR WAF, approvare il primo deploy da GitHub Actions.
 4. Controllare nel nuovo lab l'età dei recovery point e la scadenza degli indici Wazuh.
 5. Provare il perimetro del ruolo EC2 dopo il deploy e il filtro egress del container WEB.
-6. Usare la [stima AWS 4.0](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/STIMA_COSTI_AWS.md) per dimensionamento e durata. Budget proposto: 150 USD/mese per le lezioni o 250 USD/mese 24/7.
+6. Usare la [stima AWS 4.0](../../documentazione/attuale/AWS%20ACA/Agosta/v4.0/docs/STIMA_COSTI_AWS.md) per dimensionamento e durata. Budget proposto: 80 USD/mese per 120 ore di lezione o 180 USD/mese 24/7.
 
 ### Team Cyber — Blue (difesa)
 
