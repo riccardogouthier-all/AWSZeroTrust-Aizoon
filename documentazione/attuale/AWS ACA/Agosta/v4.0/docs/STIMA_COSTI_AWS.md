@@ -1,34 +1,30 @@
 # Stima AWS del laboratorio ACA–CYS
 
-**Budget proposto: 150 USD al mese per le lezioni.** Se l'ambiente deve rimanere acceso 24/7, prevedere **250 USD al mese**. Tariffe AWS On-Demand in `us-east-1` (Virginia del Nord), rilevate il 27 novembre 2026. Importi in USD al netto delle imposte, prima di crediti e sconti.
+**Budget proposto per le lezioni — 80 USD al mese** per 120 ore di attività, equivalenti a 15 giornate da 8 ore. Con 60 ore mensili bastano circa **70 USD** a traffico contenuto. Stoccolma (`eu-north-1`), 18 dicembre 2026. Importi in USD prima di imposte e crediti promozionali.
 
-## Dimensionamento
+## Costi mensili
 
-Un ambiente condiviso in una zona di disponibilità. WAF e WEB su due `t3.small`, SIEM Wazuh su `m7i-flex.large` (2 vCPU e 8 GiB). Tre volumi gp3 da 20, 20 e 50 GiB, un NAT Gateway, due IPv4 pubblici e backup incrementali ogni 6 ore con conservazione di 7 giorni. WAF ModSecurity e certificato della CA locale girano sul WAF EC2 e non comportano tariffe AWS WAF o AWS Private CA.
+Un solo ambiente per gli otto partecipanti. Le ore indicano il tempo di accensione simultanea di WAF, WEB e SIEM. Il mese di riferimento ha 31 giorni.
 
-| Voce | Ipotesi di calcolo | Lezioni, 120 ore EC2 | Sempre acceso, 744 ore EC2 |
-|---|---|---:|---:|
-| EC2 Linux | 2 × 0,0208 + 0,09576 USD/ora | 16,48 | 102,20 |
-| Volumi gp3 | 90 GiB × 0,08 USD/GiB-mese | 7,20 | 7,20 |
-| NAT Gateway e IPv4 | 744 ore × (0,045 + 2 × 0,005) USD/ora | 40,92 | 40,92 |
-| Dati NAT e Internet | 100 GB NAT × 0,045 + 100 GB in uscita × 0,09 USD, senza sottrarre la franchigia | 13,50 | 13,50 |
-| AWS Backup | 160 GB-mese di snapshot a 0,05 USD, con 90 GB iniziali e 10 GB di variazioni al giorno per 7 giorni | 8,00 | 8,00 |
-| CloudWatch, metriche e allarmi | Fino a 43 serie a 0,30 USD/mese, riproporzionate alle ore EC2, e 16 metriche di allarme a 0,10 USD/mese | 3,68 | 14,50 |
-| CloudWatch Logs | 25 GB di ingestione a 0,50 USD/GB e 25 GB-mese di storage a 0,03 USD/GB-mese | 13,25 | 13,25 |
-| Flow Logs e S3 | 25 GB consegnati a S3 a 0,25 USD/GB, 15 GB-mese di storage a 0,023 USD/GB-mese e 1 USD per richieste | 7,60 | 7,60 |
-| Riserva operativa | Un restore di prova di breve durata e costi minori (es. SNS/SQS, crediti CPU T3) | 10,00 | 10,00 |
-| **Stima mensile** | Totale su valori non arrotondati | **120,63** | **217,16** |
-| **Budget mensile proposto** | Include margine sui volumi di log, rete e snapshot | **150** | **250** |
+| Voce e ipotesi | 60 ore | 120 ore | 744 ore (24/7) |
+|---|---:|---:|---:|
+| EC2 Linux On-Demand · 2 × t3.small a 0,0216 e 1 × m7i-flex.large a 0,10175 USD/h | 8,70 | 17,39 | 107,84 |
+| NAT Gateway · 744 h × 0,046 USD | 34,22 | 34,22 | 34,22 |
+| Due IPv4 pubblici · 2 × 744 h × 0,005 USD | 7,44 | 7,44 | 7,44 |
+| EBS gp3 · 20 + 20 + 50 GiB a 0,0836 USD/GB-mese | 7,52 | 7,52 | 7,52 |
+| AWS Backup · 90 GB-mese di snapshot a 0,0475 USD | 4,28 | 4,28 | 4,28 |
+| Dati NAT · 15 / 20 / 65 GB a 0,046 USD | 0,69 | 0,92 | 2,99 |
+| CloudWatch, allarmi e log · stanziamento | 3,00 | 4,00 | 12,00 |
+| S3, Flow Logs, notifiche e traffico residuo · stanziamento | 1,00 | 1,00 | 2,00 |
+| **Stima su valori non arrotondati** | **66,85** | **76,78** | **178,30** |
+| **Budget mensile arrotondato** | **70** | **80** | **180** |
+| **Budget per 3 mesi** | **210** | **240** | **540** |
+| **Budget per 6 mesi** | **420** | **480** | **1.080** |
 
-120 ore equivalgono a 15 sessioni da 8 ore. Il costo di NAT, IPv4, volumi e dati già archiviati continua quando si spengono le EC2. Entrambi gli scenari usano gli stessi volumi mensili di traffico e log per tenere un margine sulle prove. I volumi sono ipotesi di pianificazione.
+## Ipotesi operative
 
-## Budget per il periodo
+Spegnere le tre EC2 a fine lezione. NAT, due IPv4 e dischi continuano a costare **49,19 USD al mese** anche a EC2 spente. Con gli snapshot stimati si arriva a circa **53,46 USD**. Il WAF usa ModSecurity su EC2 e una CA locale. Il piano AWS Backup esegue quattro copie al giorno con conservazione di sette giorni.
 
-| Scenario | 3 mesi | 6 mesi |
-|---|---:|---:|
-| Lezioni, 150 USD/mese | 450 USD | 900 USD |
-| Accesso continuo, 250 USD/mese | 750 USD | 1.500 USD |
+Cost Explorer, dal 10 al 17 dicembre inclusi, registra 172,7 ore di SIEM, 345,4 ore complessive di WAF e WEB, 14,6 GB elaborati dal NAT e 0,018 GB di log acquisiti nel conto. I dati EBS equivalgono a circa 85 GB medi di snapshot nelle 178 ore di presenza del NAT. La previsione assume attività didattica leggera e franchigie ordinarie disponibili per monitoraggio e traffico. Prove intensive, restore e picchi di log possono superare il margine.
 
-Se il SIEM richiedesse **4 vCPU e 8 GiB**, una `c7i-flex.xlarge` a 0,16958 USD/ora porterebbe lo scenario 24/7 a **272,08 USD/mese**. Per quella variante prevedere **300 USD/mese**. Il dimensionamento attuale conserva 2 vCPU e 8 GiB sulla base delle prove svolte.
-
-Tariffe AWS consultate tramite [Price List API](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/using-price-list-query-api.html) e pagine [EC2](https://aws.amazon.com/ec2/pricing/on-demand/), [EBS](https://aws.amazon.com/ebs/pricing/), [VPC](https://aws.amazon.com/vpc/pricing/), [CloudWatch](https://aws.amazon.com/cloudwatch/pricing/), [S3](https://aws.amazon.com/s3/pricing/) e [AWS Backup](https://aws.amazon.com/backup/pricing/).
+Tariffe regionali verificate con [AWS Price List](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/using-price-list-query-api.html) e consumi lordi da [Cost Explorer](https://aws.amazon.com/aws-cost-management/aws-cost-explorer/). Riferimenti per [VPC e IPv4](https://aws.amazon.com/vpc/pricing/), [EBS](https://aws.amazon.com/ebs/pricing/), [CloudWatch](https://aws.amazon.com/cloudwatch/pricing/) e [AWS Backup](https://aws.amazon.com/backup/pricing/).
